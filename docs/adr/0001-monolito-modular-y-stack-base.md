@@ -1,8 +1,10 @@
 # ADR-0001: Monolito modular y stack base
 
-- Estado: Propuesto (pendiente de ✅arquitectura)
+- Estado: **Reemplazado** por [ADR-0009](0009-microservicios-y-fronteras.md) en el estilo de arquitectura (2026-12-20). Las demás decisiones de stack siguen vigentes según los ADR que las precisan: [0002](0002-gradle-como-herramienta-de-build.md), [0003](0003-spring-boot-4-2-y-versiones-de-plataforma.md), [0004](0004-fhir-r5-con-hapi-fhir.md) y [0015](0015-observabilidad-distribuida.md).
 - Fecha: 2026-12-19
 - Fuente: [idea del proyecto](../vitacore-health.md), §3 y §4
+
+> Nota de reemplazo (2026-12-20): el usuario decidió pasar a microservicios para demostrar conocimientos y buenas prácticas, aceptando el mayor costo y plazo. Este ADR se conserva como historia; el texto de abajo no se modificó.
 
 ## Contexto
 VitaCore es una plataforma backend de agenda médica y ficha clínica que maneja datos de salud (datos sensibles según las leyes chilenas 19.628 y 21.719), debe exponer recursos HL7 FHIR y la desarrolla una sola persona con agentes en 3 a 4 semanas.

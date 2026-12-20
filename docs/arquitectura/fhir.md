@@ -1,12 +1,25 @@
 # FHIR en VitaCore
 
-> Estado: **borrador técnico**, pendiente de ✅arquitectura. Decisión: [ADR-0004](../adr/0004-fhir-r5-con-hapi-fhir.md) (R5 con el servidor REST de HAPI FHIR 9.0). La autorización es la misma que en la API REST ([permisos](permisos.md)) y la auditoría también ([ADR-0007](../adr/0007-auditoria-fail-closed.md)).
+> Estado: **borrador técnico**, pendiente de ✅arquitectura. Decisión: [ADR-0004](../adr/0004-fhir-r5-con-hapi-fhir.md) (R5 con el servidor REST de HAPI FHIR 9.0). La autorización es la misma que en la API REST ([permisos](permisos.md)) y la auditoría también ([ADR-0012](../adr/0012-auditoria-fail-closed-distribuida.md)). Qué servicio expone cada recurso está en [Servidores y enrutamiento](#servidores-y-enrutamiento).
 
-## Servidor
+## Servidores y enrutamiento
 
-- Versión FHIR **5.0.0 (R5)**. URL base **`/fhir/r5`**. La versión va en la ruta para poder añadir `/fhir/r4` (CL Core) sin romper clientes.
-- `RestfulServer` de HAPI registrado como servlet de Spring Boot (`ServletRegistrationBean`) en `platform.fhir`, con `FhirContext.forR5Cached()`. Delante va la cadena de Spring Security: el servlet nunca recibe peticiones sin autenticar, salvo `GET /fhir/r5/metadata`.
-- Proveedores de recursos (`IResourceProvider`): son beans de cada módulo (en `<modulo>.internal.fhir`), traducen entre la API de dominio y el modelo R5 y llaman al servicio del módulo, que autoriza y audita. `platform` los reúne sin conocerlos.
+- Versión FHIR **5.0.0 (R5)**. URL base pública **`/fhir/r5`**, en el gateway. La versión va en la ruta para poder añadir `/fhir/r4` (CL Core) sin romper clientes.
+- Para el cliente hay **un solo servidor FHIR**. Por dentro, cada servicio de dominio tiene su propio `RestfulServer` de HAPI, registrado como servlet de Spring Boot (`ServletRegistrationBean`) con la librería `libs/platform-fhir` y `FhirContext.forR5Cached()`. Delante va la cadena de Spring Security del servicio: el servlet nunca recibe peticiones sin autenticar.
+- El gateway enruta por el tipo de recurso, que es el primer segmento después de `/fhir/r5/`:
+
+  | Servicio | Recursos |
+  | --- | --- |
+  | `identity` | `Patient`, `Practitioner`, `PractitionerRole`, `Location`, `Organization` |
+  | `scheduling` | `Schedule`, `Slot`, `Appointment` |
+  | `clinicalrecord` | `Encounter`, `Condition`, `Observation`, `MedicationRequest`, `AllergyIntolerance`, `CarePlan`, `Consent`, `Provenance` |
+  | `audit` | `AuditEvent` |
+  | `gateway` (estático) | `GET /fhir/r5/metadata` y `GET /fhir/r5/.well-known/smart-configuration` |
+
+  Un tipo de recurso que no está en la tabla se responde en el gateway con 404 y un `OperationOutcome` (`FHIR_RESOURCE_TYPE_UNSUPPORTED`).
+- Proveedores de recursos (`IResourceProvider`): son beans del servicio (en `cl.vitacore.<servicio>.fhir`), traducen entre la API de dominio y el modelo R5 y llaman al servicio de aplicación, que autoriza y audita. `platform-fhir` los reúne sin conocerlos.
+- **Referencias entre servicios:** un recurso puede referenciar otro de otro servicio (por ejemplo, `Appointment.subject` = `Patient/<uuid>`). La referencia es relativa y la resuelve el cliente con una lectura más, que pasa por la autorización del servicio dueño.
+- **Limitaciones por la separación en servicios (MVP):** no se admiten `_include`, `_revinclude` ni búsquedas encadenadas que crucen servicios (por ejemplo, `Appointment?patient.identifier=…`), ni `Bundle` de tipo `transaction` o `batch` con recursos de servicios distintos. Se rechazan con 400 y un `OperationOutcome` con código estable. `Patient/$everything` (fase 3 o 4) necesita componer datos de `identity`, `scheduling` y `clinicalrecord`: su diseño queda pendiente ([pendientes](../pending.md)).
 - Solo JSON (`application/fhir+json`): XML se rechaza con 406, para reducir la superficie.
 - Paginación sin estado con `_count` y `_offset` (máximo de 100 por página), para que funcione con varias réplicas sin afinidad de sesión. **Verificar en el spike** que HAPI 9 la soporta en el servidor plano.
 - Interceptores: validación de peticiones (abajo) y traducción de excepciones a `OperationOutcome` con códigos estables. No se registra el `LoggingInterceptor` con cuerpos ni el resaltado HTML de respuestas.
@@ -16,7 +29,7 @@
 
 Un despliegue de VitaCore sirve a un solo prestador institucional (propuesta, [pendientes](../pending.md)).
 
-| Concepto del glosario | Recurso R5 | Módulo | Fase | Notas |
+| Concepto del glosario | Recurso R5 | Servicio | Fase | Notas |
 | --- | --- | --- | --- | --- |
 | Prestador (la clínica) | `Organization` | `identity` | 2 | Uno por despliegue. RUT como identificador |
 | Sede | `Location` | `identity` | 2 | `managingOrganization` = el prestador. Zona horaria en una extensión propia |
@@ -54,7 +67,7 @@ Un despliegue de VitaCore sirve a un solo prestador institucional (propuesta, [p
 | `Schedule` | `read`, `search` | `actor`, `specialty`, `date` |
 | `Slot` | `search` | `schedule`, `start` (rango, obligatorio, como mucho 31 días), `specialty`, `status=free` |
 | `Appointment` | `read`, `search`, `create` (reservar), `update` (reprogramar o cancelar con `status=cancelled` y `cancellationReason`) | `patient`, `practitioner`, `location`, `date`, `status` |
-| `Encounter`, `Condition`, `Observation`, `MedicationRequest`, `AllergyIntolerance`, `CarePlan`, `Consent`, `Provenance` | `read`, `search`. Escritura por `Bundle` de transacción en la fase 3 (a diseñar) | `patient` (**obligatorio**), `encounter`, `date`, `category`, `code`, `clinical-status` |
+| `Encounter`, `Condition`, `Observation`, `MedicationRequest`, `AllergyIntolerance`, `CarePlan`, `Consent`, `Provenance` | `read`, `search`. Escritura por `Bundle` de transacción en la fase 3, solo con recursos de `clinicalrecord` (a diseñar) | `patient` (**obligatorio**), `encounter`, `date`, `category`, `code`, `clinical-status` |
 | `AuditEvent` | `read`, `search` | `patient`, `agent`, `date`, `outcome`, `entity-type` |
 | `Patient/$everything` | Operación (copia íntegra o portabilidad, fase 3 o 4) | Solo `OWN` |
 
@@ -73,7 +86,7 @@ Las búsquedas clínicas sin `patient` se rechazan con 400 `FHIR_PATIENT_PARAM_R
 
 ## CapabilityStatement
 
-HAPI la genera a partir de los proveedores y se completa con estos datos:
+Cada servicio declara solo sus recursos (HAPI la genera a partir de sus proveedores). El cliente ve una sola `CapabilityStatement`: el archivo versionado `contracts/fhir/CapabilityStatement-vitacore.json`, que el gateway sirve de forma estática en `GET /fhir/r5/metadata`. Cada servicio tiene una prueba que compara los recursos, interacciones y parámetros que registra su `RestfulServer` con su parte de ese archivo, y falla si no coinciden ([ADR-0004](../adr/0004-fhir-r5-con-hapi-fhir.md), [documentación de código](documentacion-codigo.md)). Su contenido base:
 
 ```json
 {
@@ -100,7 +113,7 @@ HAPI la genera a partir de los proveedores y se completa con estos datos:
 }
 ```
 
-Solo `GET /fhir/r5/metadata` y `GET /fhir/r5/.well-known/smart-configuration` son públicos.
+Solo `GET /fhir/r5/metadata` y `GET /fhir/r5/.well-known/smart-configuration` son públicos, y los sirve el gateway.
 
 ## SMART on FHIR y scopes
 
@@ -114,13 +127,13 @@ Solo `GET /fhir/r5/metadata` y `GET /fhir/r5/.well-known/smart-configuration` so
   | Administrativo y jefe de sede | `openid fhirUser user/Patient.crus user/Appointment.crus user/Schedule.rs user/Slot.s user/PractitionerRole.rs` |
   | Auditor | `openid fhirUser user/AuditEvent.rs` |
 
-- `fhirUser`: un mapper de Keycloak emite la claim desde un atributo del usuario (`Practitioner/<uuid>` o `Patient/<uuid>`), que la aplicación escribe al crear el usuario.
-- **Permiso efectivo = scopes del token ∩ matriz de permisos ∩ alcance del recurso.** El scope solo puede restringir; nunca amplía lo que la [matriz](permisos.md) concede.
-- `GET /fhir/r5/.well-known/smart-configuration` publica `issuer`, `authorization_endpoint`, `token_endpoint`, `jwks_uri` (de Keycloak), `grant_types_supported: ["authorization_code"]`, `code_challenge_methods_supported: ["S256"]`, `scopes_supported` y `capabilities: ["launch-standalone", "client-public", "sso-openid-connect", "permission-v2", "permission-patient", "permission-user"]`.
+- `fhirUser`: un mapper de Keycloak emite la claim desde un atributo del usuario (`Practitioner/<uuid>` o `Patient/<uuid>`), que `identity` escribe al crear el usuario.
+- **Permiso efectivo = scopes del token ∩ matriz de permisos ∩ alcance del recurso.** El scope solo puede restringir; nunca amplía lo que la [matriz](permisos.md) concede. Lo evalúa el servicio dueño del recurso, no el gateway.
+- `GET /fhir/r5/.well-known/smart-configuration` (archivo estático `contracts/fhir/smart-configuration.json`, servido por el gateway) publica `issuer`, `authorization_endpoint`, `token_endpoint`, `jwks_uri` (de Keycloak), `grant_types_supported: ["authorization_code"]`, `code_challenge_methods_supported: ["S256"]`, `scopes_supported` y `capabilities: ["launch-standalone", "client-public", "sso-openid-connect", "permission-v2", "permission-patient", "permission-user"]`.
 
 ## Auditoría como AuditEvent
 
-`audit.audit_event` se expone en solo lectura como `AuditEvent` R5. El mapeo se alinea con los patrones de IHE BALP (Basic Audit Log Patterns), cuya versión vigente no verifiqué:
+`audit.audit_event`, en el servicio `audit`, se expone en solo lectura como `AuditEvent` R5. Incluye los eventos de todos los servicios ya ingeridos; la respuesta de búsqueda indica, por servicio de origen, hasta qué instante está completa la auditoría (frescura, [ADR-0012](../adr/0012-auditoria-fail-closed-distribuida.md)). El mapeo se alinea con los patrones de IHE BALP (Basic Audit Log Patterns), cuya versión vigente no verifiqué:
 
 | Columna | Elemento R5 | Valor |
 | --- | --- | --- |
@@ -136,10 +149,10 @@ Solo `GET /fhir/r5/metadata` y `GET /fhir/r5/.well-known/smart-configuration` so
 | `actor_user_id`, `actor_roles` | `agent[0].who` (Practitioner o Patient, o un `identifier` del usuario) y `agent[0].role` | `requestor = true` |
 | `source_ip` | `agent[0].networkString` | Solo visible para `AUDITOR` |
 | `client_id` | `agent[1]` | Aplicación cliente (`Device`), `requestor = false` |
-| — | `source.observer` | `Reference(Device/vitacore-health)` |
+| `source_service` | `source.observer` | `Reference(Device/vitacore-<servicio>)`: el servicio que tomó la decisión |
 | `resource_type`, `resource_id` | `entity[0].what` | Referencia al recurso accedido |
 | `query_params` | `entity[0].detail` (`type = query-param-names`) | Solo nombres. **No se usa `entity.query`**, porque contendría valores |
 | `request_id` | `entity[1].what.identifier` | Correlación con logs y trazas |
 
 - La interacción `create`, `update` o `delete` sobre `AuditEvent` no existe: la `CapabilityStatement` declara solo `read` y `search-type`.
-- Consultar la auditoría también se audita (acción `SEARCH` sobre `AuditEvent`, propósito `HCOMPL`).
+- Consultar la auditoría también se audita (acción `SEARCH` sobre `AuditEvent`, propósito `HCOMPL`); `audit` lo escribe directamente en su base, en la misma transacción que la lectura.

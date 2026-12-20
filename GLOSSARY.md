@@ -13,7 +13,7 @@ _Evitar_: doctor, prestador.
 
 **Especialidad** (`Specialty`):
 Área clínica en la que se ofrece atención (por ejemplo, pediatría); un profesional atiende en una o más.
-_Evitar_: servicio, área.
+_Evitar_: servicio (en el glosario, «servicio» es un desplegable), área.
 
 **Sede** (`Site`):
 Lugar físico de la clínica o centro de salud donde se atiende una hora.
@@ -53,7 +53,7 @@ Intervalo de tiempo en que un otorgamiento de rol está activo.
 _Evitar_: duración, expiración.
 
 **Relación tratante** (`CareRelationship`):
-Vínculo de un médico con un paciente que lo atiende o lo atenderá, que le permite acceder a su ficha clínica; la regla exacta está en [la matriz de permisos](docs/arquitectura/permisos.md).
+Vínculo de un médico con un paciente que lo atiende o lo atenderá, que le permite acceder a su ficha clínica; lo calcula y publica el servicio `clinicalrecord`, y la regla exacta está en [la matriz de permisos](docs/arquitectura/permisos.md).
 _Evitar_: médico de cabecera, paciente asignado.
 
 **Médico**:
@@ -160,7 +160,7 @@ HMAC de un valor normalizado (por ejemplo, el RUN) que permite buscarlo por igua
 _Evitar_: hash (sin calificar), índice cifrado.
 
 **Juego de claves** (`keyset`):
-Conjunto versionado de claves de datos para un propósito (identificación, contenido clínico, índice ciego o integridad de la auditoría), envuelto por la clave maestra del KMS.
+Conjunto versionado de claves de datos de un solo servicio para un propósito (identificación, índice ciego, motivo de la hora, contenido clínico o integridad de la auditoría), envuelto por la clave maestra del KMS.
 _Evitar_: llavero, clave (para el conjunto).
 
 **Evento de auditoría** (`AuditEvent`):
@@ -168,12 +168,85 @@ Registro de quién accedió o cambió qué dato de la ficha o de un paciente, cu
 _Evitar_: log, traza (un log técnico no es auditoría).
 
 **Fail-closed**:
-Regla por la que, si el evento de auditoría no se puede registrar, el acceso se bloquea.
+Regla por la que, si el evento de auditoría no se puede registrar en el servicio que decide el acceso, o si sus datos de autorización están desactualizados, el acceso se bloquea.
 _Evitar_: modo seguro, fallback.
 
 **Propósito de uso** (`PurposeOfUse`):
 Motivo del acceso que queda en la auditoría: atención, emergencia, solicitud del paciente, operación o cumplimiento.
 _Evitar_: razón (sin calificar).
+
+**Conciliación de auditoría**:
+Comparación diaria entre los eventos de auditoría que cada servicio dice haber emitido (su punto de control) y los que el servicio `audit` recibió; una diferencia genera alerta y reenvío.
+_Evitar_: cuadratura, sincronización.
+
+## Arquitectura distribuida
+**Servicio**:
+Aplicación que se despliega por separado y es dueña de sus datos y de su base: `gateway`, `identity`, `scheduling`, `clinicalrecord` o `audit`.
+_Evitar_: módulo (era la unidad del diseño anterior), microservicio (en documentos; basta «servicio»).
+
+**Gateway** (`gateway`):
+Única entrada externa: enruta las peticiones al servicio dueño y valida el token, sin decidir permisos.
+_Evitar_: proxy (sin calificar), BFF.
+
+**Dueño del dato**:
+Único servicio que crea, cambia y guarda un dato; los demás solo lo leen por eventos o por su API.
+_Evitar_: maestro, fuente (sin calificar).
+
+**Evento de dominio**:
+Hecho ya ocurrido en un servicio (por ejemplo, `AppointmentBooked`) que se publica para otros, con contenido mínimo y sin datos sensibles.
+_Evitar_: mensaje (para el hecho de negocio), notificación.
+
+**Topic**:
+Canal de Kafka donde un servicio publica un tipo de eventos (por ejemplo, `vitacore.scheduling.appointment.v1`); el catálogo está en [eventos](docs/arquitectura/eventos.md).
+_Evitar_: cola, tópico.
+
+**Registro de esquemas** (Schema Registry):
+Servicio que guarda las versiones de los esquemas Avro de los eventos y rechaza los cambios incompatibles.
+_Evitar_: catálogo de mensajes.
+
+**Outbox transaccional** (`messaging.outbox_event`):
+Tabla del servicio donde se escribe el evento en la misma transacción que el cambio, para publicarlo después sin perderlo.
+_Evitar_: bandeja de salida, cola local.
+
+**Outbox de auditoría** (`messaging.audit_outbox`):
+Tabla de solo agregado donde cada servicio escribe su evento de auditoría antes de completar el acceso; desde ahí se publica al servicio `audit`.
+_Evitar_: log de auditoría local.
+
+**Inbox** (`messaging.inbox_message`):
+Tabla donde un consumidor anota los eventos ya procesados, para no aplicar dos veces el mismo efecto.
+_Evitar_: bandeja de entrada, deduplicador.
+
+**Idempotencia**:
+Propiedad de una operación o de un consumidor por la que repetirla con la misma entrada no cambia el resultado.
+_Evitar_: reintento seguro (como sinónimo).
+
+**Proyección** (`projection.*`):
+Copia local y de solo lectura de datos de otro servicio, construida desde sus eventos y reconstruible; nunca se le apuntan claves foráneas.
+_Evitar_: caché, réplica (sin calificar), vista.
+
+**Latido** (`AccessHeartbeat`):
+Evento periódico de `identity` que permite a cada servicio saber si su proyección de acceso está al día (frescura); sin latido por más de 60 s, se deniegan los permisos de personal.
+_Evitar_: ping, keepalive.
+
+**Saga**:
+Secuencia de pasos en servicios distintos coordinada por eventos, sin transacción distribuida (por ejemplo, atención registrada → hora `FULFILLED`).
+_Evitar_: transacción distribuida, flujo.
+
+**Cola de mensajes muertos** (`<topic>.dlt`):
+Topic donde va un evento que un consumidor no pudo procesar, para revisarlo y reprocesarlo sin bloquear a los demás.
+_Evitar_: papelera, cola de errores.
+
+**Contrato**:
+Definición versionada de una API o de un evento (OpenAPI, AsyncAPI, Avro o `CapabilityStatement` FHIR) en `contracts/`, que la CI valida contra el código.
+_Evitar_: especificación (sin calificar), interfaz.
+
+**Traza distribuida**:
+Registro técnico del recorrido de una petición por el gateway, los servicios y Kafka, sin datos de pacientes; no es auditoría.
+_Evitar_: auditoría, log.
+
+**Id de petición** (`X-Request-Id`, `request_id`):
+Identificador que el gateway asigna a cada petición y que une logs, trazas y eventos de auditoría.
+_Evitar_: id de correlación (sin calificar), id de sesión.
 
 ## Interoperabilidad
 **FHIR**:

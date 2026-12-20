@@ -1,7 +1,7 @@
 # ADR-0006: Cifrado de campos en la aplicación y gestión de claves con KMS
 
 - Estado: Propuesto (pendiente de ✅arquitectura; proveedor de KMS pendiente)
-- Fecha: 2026-12-20
+- Fecha: 2026-12-20 (revisado el mismo día para microservicios: puntos 3, 4 y 7 de la decisión)
 - Detalle: [campos sensibles y claves](../arquitectura/datos-sensibles.md)
 
 ## Contexto
@@ -10,11 +10,21 @@ La idea del proyecto exige cifrar en base de datos los campos sensibles. Toda la
 ## Decisión
 1. **Cifrado en la aplicación, por campo**, con AEAD AES-256-GCM, mediante **Google Tink** (Java). El texto cifrado se guarda en columnas `bytea`. El prefijo de Tink identifica la clave, lo que permite rotar sin migrar en el momento.
 2. **Datos asociados (AAD)** = `esquema.tabla.columna:id_fila`: un texto cifrado copiado a otra fila o columna no se descifra.
-3. **Juegos de claves separados por propósito**: `identity-pii` (identificación y contacto), `clinical` (contenido de la ficha), `blind-index` (HMAC-SHA256 para búsquedas exactas) y `audit-integrity` (HMAC de las filas de auditoría). Si se compromete una clave, no quedan expuestas las demás categorías.
-4. **Cifrado de sobre (envelope)**: cada juego de claves (las claves de datos, DEK) se guarda cifrado con una clave maestra (KEK) en un KMS. Al arrancar, la aplicación lo descifra una vez con el KMS y lo mantiene solo en memoria; no hay una llamada al KMS por operación.
+3. **Juegos de claves separados por propósito y por servicio** ([ADR-0009](0009-microservicios-y-fronteras.md)). Cada servicio recibe solo los suyos:
+
+   | Juego de claves | Uso | Servicio |
+   | --- | --- | --- |
+   | `identity-pii` | Identificación, contacto y datos personales | `identity` |
+   | `blind-index` | HMAC-SHA256 para búsquedas exactas (RUN y otros documentos) | `identity` |
+   | `appointment-note` | Motivo de la hora escrito por el paciente (solo si se aprueba recogerlo) | `scheduling` |
+   | `clinical` | Contenido de la ficha | `clinicalrecord` |
+   | `audit-integrity` | HMAC de las filas de auditoría y de los puntos de control | `audit` |
+
+   Si se compromete una clave o un servicio, no quedan expuestas las demás categorías. En el diseño anterior, el motivo de la hora usaba `clinical`; ahora tiene su propio juego para que `scheduling` no pueda descifrar la ficha.
+4. **Cifrado de sobre (envelope)**: cada juego de claves (las claves de datos, DEK) se guarda cifrado con una clave maestra (KEK) en un KMS. Al arrancar, cada servicio descifra sus juegos una vez con el KMS y los mantiene solo en memoria; no hay una llamada al KMS por operación. La identidad IAM de cada servicio solo puede descifrar con la KEK de sus juegos. El código común (`FieldCipher`, `BlindIndexer`) está en la librería `platform-crypto`.
 5. **Búsqueda exacta mediante índice ciego**: `HMAC-SHA256(clave_blind_index, valor_normalizado)` en una columna aparte con índice único. Para el RUN se normaliza a dígitos y dígito verificador en mayúscula, sin puntos ni guion. No hay búsqueda por prefijo ni por similitud sobre campos cifrados.
 6. **Contenido clínico como carga cifrada**: cada entrada de la ficha guarda su contenido (códigos, textos y valores) en una sola columna cifrada. En claro solo van los metadatos que no revelan salud (identificadores sustitutos, autor, fechas, tipo de entrada y estado). Las búsquedas clínicas siempre van acotadas a un paciente: se lee su ficha y se filtra en memoria.
-7. **Claves por entorno**: local y CI usan juegos de claves de prueba en claro, solo con datos ficticios. Staging y producción usan un KMS gestionado con permisos IAM limitados a la identidad de la aplicación, y quien administra las claves no es quien administra la base. Con el perfil `prod`, la aplicación no arranca si detecta un juego de claves en claro.
+7. **Claves por entorno**: local y CI usan juegos de claves de prueba en claro, solo con datos ficticios. Staging y producción usan un KMS gestionado con permisos IAM limitados a la identidad de cada servicio, y quien administra las claves no es quien administra las bases. Con el perfil `prod`, un servicio no arranca si detecta un juego de claves en claro.
 8. **Rotación**: la KEK rota de forma automática cada año en el KMS (solo se reenvuelve el juego de claves). La DEK rota cada año o ante un incidente: una clave primaria nueva cifra y las anteriores solo descifran hasta que un proceso de recifrado termina. La clave del índice ciego lleva versión y rota con un recálculo controlado.
 
 ## Alternativas consideradas

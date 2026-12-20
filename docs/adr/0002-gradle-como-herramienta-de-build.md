@@ -1,34 +1,45 @@
-# ADR-0002: Gradle como herramienta de build
+# ADR-0002: Gradle multiproyecto como herramienta de build
 
 - Estado: Propuesto (pendiente de ✅arquitectura)
-- Fecha: 2026-12-20 (reescrito; la versión del 2026-12-19 proponía Maven)
-- Decisión del usuario: Gradle con Kotlin DSL, por ser lo más usado en banca y salud.
+- Fecha: 2026-12-20 (revisado para microservicios; la versión del 2026-12-19 proponía Maven y la primera del 2026-12-20, un solo proyecto Gradle)
+- Decisión del usuario: Gradle con Kotlin DSL, por ser lo más usado en banca y salud; ahora como monorepo multiproyecto con *convention plugins* y catálogo de versiones.
 
 ## Contexto
-La idea del proyecto no fija herramienta de build. El harness y la CI necesitan comandos estables para compilar, probar por separado unitarias e integración (Testcontainers) y medir cobertura. Hoy es un único artefacto desplegable (monolito modular, [ADR-0008](0008-estrategia-de-modulos.md)).
+La idea del proyecto no fija herramienta de build. Con microservicios ([ADR-0009](0009-microservicios-y-fronteras.md)) hay cinco desplegables y varias librerías técnicas compartidas en un mismo repositorio. Todos deben compilarse con la misma configuración (Java 21, formato, análisis estático, pruebas, cobertura y documentación) sin copiarla en cada proyecto, y cada servicio debe poder construirse, probarse y ejecutarse por separado.
 
 ## Decisión
-Gradle con Kotlin DSL y Gradle Wrapper (`./gradlew`, versión y suma SHA-256 de la distribución fijadas en `gradle/wrapper/gradle-wrapper.properties`). Versión recomendada: Gradle 9.9.4, compatible con Spring Boot 4.2 (ver [ADR-0003](0003-spring-boot-4-2-y-versiones-de-plataforma.md)).
+Gradle con Kotlin DSL y Gradle Wrapper (`./gradlew`, versión y suma SHA-256 de la distribución fijadas en `gradle/wrapper/gradle-wrapper.properties`). Versión recomendada: Gradle 9.9.4, compatible con Spring Boot 4.2 ([ADR-0003](0003-spring-boot-4-2-y-versiones-de-plataforma.md)).
 
-- Un solo proyecto Gradle (`settings.gradle.kts` + `build.gradle.kts`), sin multiproyecto: los límites entre módulos los hace cumplir Spring Modulith, no el build.
-- Versiones en un catálogo `gradle/libs.versions.toml`; las librerías de Spring las gestiona el BOM de Spring Boot.
-- Pruebas unitarias en `src/test/java` (`*Test.java`, tarea `test`, sin Docker).
-- Pruebas de integración en un source set propio `src/integrationTest/java` (`*IT.java`), declarado con el plugin JVM Test Suite (`testing.suites.register<JvmTestSuite>("integrationTest")`). Usan Testcontainers con PostgreSQL y Keycloak reales; sin H2.
-- `check` depende de `test`, `integrationTest`, verificación de formato y análisis estático, y de `jacocoTestCoverageVerification`, que combina los datos de ambas suites y falla bajo el 70 % de líneas en los paquetes de dominio y servicios.
+- **Monorepo multiproyecto:** `settings.gradle.kts` incluye `services:gateway`, `services:identity`, `services:scheduling`, `services:clinicalrecord`, `services:audit` y las librerías de `libs/` ([plan de la fase 1](../arquitectura/fase-1-plan.md#estructura-del-repositorio)). Un servicio puede depender de librerías, nunca de otro servicio.
+- **Convention plugins** en un build incluido `build-logic/` (*precompiled script plugins*):
+  - `vitacore.java-conventions`: toolchain Java 21, Spotless, Error Prone con NullAway, JaCoCo, suite `integrationTest` y Javadoc con *doclint*;
+  - `vitacore.library-conventions`: librería Java sin Spring Boot ejecutable;
+  - `vitacore.service-conventions`: plugin de Spring Boot, `bootJar`, BOM de Spring Boot y de Spring Cloud, y umbral de cobertura;
+  - `vitacore.avro-conventions`: genera las clases Java desde `contracts/avro/` con `avro-compiler`. Es la única tarea a medida además de la suite de integración y la cobertura, porque el plugin de Gradle para Avro más usado está archivado ([ADR-0010](0010-mensajeria-con-kafka-y-eventos.md)).
+- **Catálogo de versiones** `gradle/libs.versions.toml`, accesible también desde `build-logic`. Las librerías de Spring las gestionan los BOM de Spring Boot y de Spring Cloud; el catálogo fija lo demás (HAPI FHIR, springdoc, Avro, el serializador de Confluent, Tink y testcontainers-keycloak).
+- **Pruebas:** unitarias en `src/test/java` (`*Test.java`, tarea `test`, sin Docker). Integración en `src/integrationTest/java` (`*IT.java`, plugin JVM Test Suite) con Testcontainers: PostgreSQL, Keycloak, Kafka y Schema Registry reales; sin H2 ni brokers en memoria.
+- **`check`** de cada proyecto depende de `test`, `integrationTest`, formato, análisis estático, Javadoc y `jacocoTestCoverageVerification`, que combina ambas suites y falla bajo el 70 % de líneas en `domain` y `application` de cada servicio.
+- **Repositorios:** Maven Central y, solo para el grupo `io.confluent`, el repositorio de Confluent (contenido exclusivo por grupo).
+- Caché de build y *configuration cache* activadas, para que un cambio en un servicio no recompile los demás.
 
 Comandos acordados:
 
 | Comando | Qué hace | Necesita Docker |
 | --- | --- | --- |
-| `./gradlew compileJava` | Compila el código principal | No |
-| `./gradlew test` | Pruebas unitarias | No |
-| `./gradlew integrationTest` | Pruebas de integración con Testcontainers | Sí |
-| `./gradlew check` | Todo lo anterior, formato, análisis estático, verificación de módulos y cobertura JaCoCo ≥ 70 % en dominio y servicios | Sí |
+| `./gradlew compileJava` | Compila todos los proyectos | No |
+| `./gradlew test` | Unitarias y reglas de ArchUnit de todo el monorepo | No |
+| `./gradlew integrationTest` | Integración con Testcontainers de todo el monorepo | Sí |
+| `./gradlew check` | Todo lo anterior, formato, análisis estático, Javadoc, compatibilidad de esquemas Avro, contrato OpenAPI y cobertura ≥ 70 % por servicio | Sí |
+| `./gradlew :services:<servicio>:check` | Lo mismo para un servicio (y las librerías que usa) | Sí |
+| `./gradlew :services:<servicio>:bootRun` | Ejecuta un servicio con el perfil `local` contra la infraestructura de Compose | Sí (la infraestructura) |
+| `./gradlew :libs:<librería>:test` | Unitarias de una librería | No |
 
 ## Alternativas consideradas
-- Maven con wrapper: declarativo y predecible, con soporte directo de Surefire, Failsafe y JaCoCo. Se descarta por decisión del usuario; el costo es que el build es código y debe revisarse como tal.
+- **Maven multimódulo con wrapper:** declarativo y predecible. Se descarta por decisión del usuario; el costo es que el build es código y se revisa como tal.
+- **Un repositorio por servicio (polyrepo):** despliegues y permisos más aislados, pero cada cambio de una librería compartida o de un contrato exigiría versiones publicadas y varias PR coordinadas. Para una persona, el monorepo con un solo commit atómico es más simple. Se reconsidera si hay equipos distintos por servicio.
 
 ## Consecuencias
-- `build.gradle.kts`, `settings.gradle.kts`, el catálogo de versiones y el wrapper se crean en la fase 1 ([plan](../arquitectura/fase-1-plan.md)); hasta entonces los comandos no se pueden ejecutar.
-- La lógica de build se mantiene declarativa: sin tareas a medida salvo el source set de integración y la verificación de cobertura. Un plugin nuevo se propone antes de añadirse.
+- `build-logic`, `settings.gradle.kts`, el catálogo y el wrapper se crean en la fase 1 ([plan](../arquitectura/fase-1-plan.md)); hasta entonces los comandos no se pueden ejecutar.
+- Un cambio en una librería reconstruye y prueba todos los servicios que la usan. La CI construye todo el monorepo en la fase 1; ejecutar solo lo afectado queda pendiente ([pendientes](../pending.md)).
 - La CI usa `gradle/actions/setup-gradle`, que valida el wrapper y gestiona la caché.
+- Un plugin nuevo se propone antes de añadirse.

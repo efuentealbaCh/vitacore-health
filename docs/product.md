@@ -18,6 +18,6 @@ El detalle de cada feature está en [requisitos](requisitos/); este documento lo
 - **Documentación de API:** OpenAPI y una colección de pruebas.
 
 ## Límites del producto
-Fuera del MVP: frontend completo (como mucho, un cliente mínimo opcional para la demo), facturación, integración con previsiones o laboratorios reales y telemedicina. Depende de Keycloak para la identidad y de PostgreSQL para los datos.
+Fuera del MVP: frontend completo (como mucho, un cliente mínimo opcional para la demo), facturación, integración con previsiones o laboratorios reales y telemedicina. Se construye como microservicios ([arquitectura](ARQUITECTURA.md)): depende de Keycloak para la identidad, de PostgreSQL para los datos (una base por servicio) y de Kafka para la comunicación entre servicios. Por eso un cambio de rol tarda segundos en aplicarse en todos los servicios, y la primera entrega demostrable es un recorte del MVP ([plan de la fase 1](arquitectura/fase-1-plan.md#recorte-del-mvp)).
 
 La [arquitectura](ARQUITECTURA.md) y la [operación](operations.md) describen la implementación. Las [observaciones pendientes](pending.md) guardan lo que falta decidir.

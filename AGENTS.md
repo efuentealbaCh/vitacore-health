@@ -1,10 +1,11 @@
 # VitaCore
 
-Backend de agenda médica y ficha clínica para clínicas y centros de salud, con recursos HL7 FHIR, acceso por rol y auditoría de datos sensibles. Hoy el repositorio solo tiene documentación; el código llega en la fase 1 ([idea del proyecto](docs/vitacore-health.md)).
+Backend de agenda médica y ficha clínica para clínicas y centros de salud, con recursos HL7 FHIR, acceso por rol y auditoría de datos sensibles. Son microservicios (`gateway`, `identity`, `scheduling`, `clinicalrecord` y `audit`) en un monorepo, comunicados por Kafka. Hoy el repositorio solo tiene documentación; el código llega en la fase 1 ([idea del proyecto](docs/vitacore-health.md)).
 
-- Java 21, Spring Boot 4.2 y Gradle Wrapper (Kotlin DSL). Tras un cambio, ejecuta las pruebas y la compilación de lo afectado con `./gradlew test` y `./gradlew compileJava`.
-- Toda lectura o cambio de la ficha clínica pasa por autorización en la aplicación y queda auditado, también los intentos denegados.
-- Valida en el borde toda entrada externa (los recursos FHIR con HAPI FHIR). Los errores usan códigos estables y los logs, métricas y mensajes nunca contienen datos de salud ni identificadores de pacientes.
+- Java 21, Spring Boot 4.2 y Gradle Wrapper (Kotlin DSL, multiproyecto). Tras un cambio, compila y prueba lo afectado: `./gradlew compileJava test` para todo o `./gradlew :services:<servicio>:check` para un servicio.
+- Cada servicio es dueño de su base: nunca leas ni escribas la base de otro servicio ni crees claves foráneas entre servicios. Los datos de otro servicio llegan por sus eventos (outbox) o por su API.
+- Toda lectura o cambio de la ficha clínica pasa por autorización en el servicio dueño y queda auditado en su base antes de completarse, también los intentos denegados.
+- Valida en el borde toda entrada externa (los recursos FHIR con HAPI FHIR). Los errores usan códigos estables y los logs, métricas, trazas y mensajes nunca contienen datos de salud ni identificadores de pacientes; los eventos de Kafka solo llevan UUID y códigos.
 - Lee los secretos del entorno; en el repositorio solo van valores de ejemplo documentados.
 - Para el vocabulario y las reglas del dominio, lee [el glosario](GLOSSARY.md) y [las reglas del producto](docs/domain.md).
 - Para implementar y revisar, consulta [los estándares de código](CODING_STANDARDS.md). Para límites entre componentes u operación, consulta [la arquitectura](docs/ARQUITECTURA.md) o [la operación](docs/operations.md).

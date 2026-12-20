@@ -1,8 +1,10 @@
 # ADR-0008: Límites de módulos con Spring Modulith y ArchUnit
 
-- Estado: Propuesto (pendiente de ✅arquitectura)
+- Estado: **Reemplazado** por [ADR-0009](0009-microservicios-y-fronteras.md) (2026-12-20).
 - Fecha: 2026-12-20
 - Decisión del usuario: módulos `identity`, `scheduling`, `clinicalrecord` y `audit`.
+
+> Nota de reemplazo (2026-12-20): los cuatro módulos pasan a ser servicios con su propia base, y el límite lo hace cumplir el build (un servicio no depende de otro) y la red, no Spring Modulith. Las reglas de ArchUnit del punto 5 siguen vigentes dentro de cada servicio ([ADR-0009](0009-microservicios-y-fronteras.md), punto 6). La regla «sin claves foráneas entre esquemas» pasa a ser «una base por servicio». Spring Modulith se retira. El texto de abajo se conserva como historia y no se modificó.
 - Detalle: [plan de la fase 1](../arquitectura/fase-1-plan.md#estructura-de-paquetes)
 
 ## Contexto

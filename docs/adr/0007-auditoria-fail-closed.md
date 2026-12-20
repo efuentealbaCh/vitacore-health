@@ -1,8 +1,10 @@
 # ADR-0007: Auditoría fail-closed, síncrona y append-only
 
-- Estado: Propuesto (pendiente de ✅arquitectura)
+- Estado: **Reemplazado** por [ADR-0012](0012-auditoria-fail-closed-distribuida.md) (2026-12-20). Siguen vigentes, porque ADR-0012 los retoma: el contenido mínimo (punto 5), el alcance (punto 6), la inmutabilidad en capas (punto 4) y las consecuencias sobre retención y consulta.
 - Fecha: 2026-12-20
 - Decisión del usuario: si no se puede registrar la auditoría, el acceso se bloquea (fail-closed).
+
+> Nota de reemplazo (2026-12-20): con microservicios, el registro consolidado vive en el servicio `audit` y el acceso ocurre en otro servicio, así que la escritura «en la misma base y la misma transacción que el acceso» ya no es posible tal como se describe abajo. ADR-0012 la cambia por un outbox de auditoría local en la misma transacción que el acceso, con publicación asíncrona a `audit`. El texto de abajo se conserva como historia y no se modificó; donde dice que se descarta el outbox, esa alternativa es justamente la que adopta ADR-0012, con el registro local como garantía fail-closed.
 - Detalle: [modelo de datos](../arquitectura/modelo-datos.md#auditoría) y [mapeo a AuditEvent](../arquitectura/fhir.md#auditoría-como-auditevent)
 
 ## Contexto
