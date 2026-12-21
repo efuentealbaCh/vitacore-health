@@ -11,4 +11,5 @@ Backend de agenda médica y ficha clínica para clínicas y centros de salud, co
 - Para implementar y revisar, consulta [los estándares de código](CODING_STANDARDS.md). Para límites entre componentes u operación, consulta [la arquitectura](docs/ARQUITECTURA.md) o [la operación](docs/operations.md).
 - Los requisitos de cada feature están en [docs/requisitos](docs/requisitos/).
 - [La guía de desarrollo](docs/development-guide.md) enlaza el resto, incluidas las [observaciones pendientes](docs/pending.md).
+- Para preparar otro equipo o crear los chats por repositorio, sigue [el equipo de chats](docs/equipo-chats.md). El estado de las tareas está en [docs/tareas](docs/tareas/fase-1.md).
 - Tras cambiar la aplicación, lee y sigue [verify-vitacore-health](.agents/skills/verify-vitacore-health/SKILL.md) para elegir y ejecutar las comprobaciones.
