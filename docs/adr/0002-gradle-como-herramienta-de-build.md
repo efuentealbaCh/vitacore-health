@@ -1,6 +1,6 @@
 # ADR-0002: Gradle multiproyecto como herramienta de build
 
-- Estado: Propuesto (pendiente de ✅arquitectura)
+- Estado: Aceptado (aprobado por el usuario el 2026-12-21)
 - Fecha: 2026-12-20 (revisado para microservicios; la versión del 2026-12-19 proponía Maven y la primera del 2026-12-20, un solo proyecto Gradle)
 - Decisión del usuario: Gradle con Kotlin DSL, por ser lo más usado en banca y salud; ahora como monorepo multiproyecto con *convention plugins* y catálogo de versiones.
 

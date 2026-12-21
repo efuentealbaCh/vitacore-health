@@ -37,4 +37,4 @@
 ## Consecuencias
 - Dependencias nuevas: `spring-modulith-starter-core` y `spring-modulith-starter-test` (y la de JDBC cuando se usen eventos). Se justifican por el riesgo de saltarse la autorización.
 - `clinicalrecord` depende de `scheduling` para consultar la relación tratante (`CareRelationshipQuery`). El sentido inverso está prohibido.
-- El paquete raíz `cl.vitacore` y el `group` de Gradle son una propuesta pendiente de confirmar ([pendientes](../pending.md)).
+- El paquete raíz `cl.vitacore` y el `group` de Gradle se confirmaron el 2026-12-21.

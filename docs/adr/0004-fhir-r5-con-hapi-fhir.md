@@ -1,6 +1,6 @@
 # ADR-0004: FHIR R5 con el servidor REST de HAPI FHIR
 
-- Estado: Propuesto (pendiente de ✅arquitectura)
+- Estado: Aceptado (aprobado por el usuario el 2026-12-21)
 - Fecha: 2026-12-20 (revisado el mismo día para microservicios: puntos 2 y 6 de la decisión)
 - Decisión del usuario: usar el estándar vigente y el más completo; R5 por defecto salvo bloqueo real.
 - Detalle: [FHIR en VitaCore](../arquitectura/fhir.md)
@@ -31,7 +31,7 @@ Versiones disponibles (verificado el 2026-12-20):
 - Riesgo principal: si un prestador, el Ministerio de Salud o un cliente exige CL Core (R4), hay que construir la fachada R4. El costo se acota porque el dominio es independiente de la versión y HAPI trae convertidores. La pregunta está en [pendientes](../pending.md).
 - SMART App Launch 2.2 se define sobre R4, pero su sintaxis de scopes es la misma para R5. Se usa sin contexto de lanzamiento EHR en el MVP ([fhir.md](../arquitectura/fhir.md#smart-on-fhir-y-scopes)).
 - Algunos recursos R5 tienen un nivel de madurez bajo. Se documentan por recurso y se prueban contra el validador.
-- La compatibilidad de HAPI 9.0.0 con Boot 4.2 se comprueba en el spike F1-01a ([ADR-0003](0003-spring-boot-4-2-y-versiones-de-plataforma.md)).
+- La compatibilidad de HAPI 9.0.0 con Boot 4.2 se comprueba en la tarea F1-16 ([ADR-0003](0003-spring-boot-4-2-y-versiones-de-plataforma.md)).
 - Con microservicios, HAPI se carga en cuatro servicios en vez de uno (más memoria y arranque más lento por servicio). La cadena de validación se configura una vez en `platform-fhir`, y cada servicio solo precarga los perfiles de sus recursos.
 
 ## Fuentes (consultadas el 2026-12-20)

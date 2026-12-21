@@ -1,6 +1,6 @@
 # FHIR en VitaCore
 
-> Estado: **borrador técnico**, pendiente de ✅arquitectura. Decisión: [ADR-0004](../adr/0004-fhir-r5-con-hapi-fhir.md) (R5 con el servidor REST de HAPI FHIR 9.0). La autorización es la misma que en la API REST ([permisos](permisos.md)) y la auditoría también ([ADR-0012](../adr/0012-auditoria-fail-closed-distribuida.md)). Qué servicio expone cada recurso está en [Servidores y enrutamiento](#servidores-y-enrutamiento).
+> Estado: **borrador técnico**, aprobado el 2026-12-21. Decisión: [ADR-0004](../adr/0004-fhir-r5-con-hapi-fhir.md) (R5 con el servidor REST de HAPI FHIR 9.0). La autorización es la misma que en la API REST ([permisos](permisos.md)) y la auditoría también ([ADR-0012](../adr/0012-auditoria-fail-closed-distribuida.md)). Qué servicio expone cada recurso está en [Servidores y enrutamiento](#servidores-y-enrutamiento).
 
 ## Servidores y enrutamiento
 
@@ -21,13 +21,13 @@
 - **Referencias entre servicios:** un recurso puede referenciar otro de otro servicio (por ejemplo, `Appointment.subject` = `Patient/<uuid>`). La referencia es relativa y la resuelve el cliente con una lectura más, que pasa por la autorización del servicio dueño.
 - **Limitaciones por la separación en servicios (MVP):** no se admiten `_include`, `_revinclude` ni búsquedas encadenadas que crucen servicios (por ejemplo, `Appointment?patient.identifier=…`), ni `Bundle` de tipo `transaction` o `batch` con recursos de servicios distintos. Se rechazan con 400 y un `OperationOutcome` con código estable. `Patient/$everything` (fase 3 o 4) necesita componer datos de `identity`, `scheduling` y `clinicalrecord`: su diseño queda pendiente ([pendientes](../pending.md)).
 - Solo JSON (`application/fhir+json`): XML se rechaza con 406, para reducir la superficie.
-- Paginación sin estado con `_count` y `_offset` (máximo de 100 por página), para que funcione con varias réplicas sin afinidad de sesión. **Verificar en el spike** que HAPI 9 la soporta en el servidor plano.
+- Paginación sin estado con `_count` y `_offset` (máximo de 100 por página), para que funcione con varias réplicas sin afinidad de sesión. **Verificar en la tarea F1-16** que HAPI 9 la soporta en el servidor plano.
 - Interceptores: validación de peticiones (abajo) y traducción de excepciones a `OperationOutcome` con códigos estables. No se registra el `LoggingInterceptor` con cuerpos ni el resaltado HTML de respuestas.
 - Las búsquedas que llevan identificadores de persona (por ejemplo, `identifier` con un RUN) solo se aceptan por `POST [base]/[tipo]/_search` con el cuerpo `application/x-www-form-urlencoded`, nunca en la URL.
 
 ## Mapeo dominio → recursos R5
 
-Un despliegue de VitaCore sirve a un solo prestador institucional (propuesta, [pendientes](../pending.md)).
+Un despliegue de VitaCore sirve a un solo prestador institucional.
 
 | Concepto del glosario | Recurso R5 | Servicio | Fase | Notas |
 | --- | --- | --- | --- | --- |

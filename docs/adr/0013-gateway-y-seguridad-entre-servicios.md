@@ -1,6 +1,6 @@
 # ADR-0013: API Gateway y seguridad entre servicios
 
-- Estado: Propuesto (pendiente de ✅arquitectura)
+- Estado: Aceptado (aprobado por el usuario el 2026-12-21)
 - Fecha: 2026-12-20
 - Detalle: [matriz de permisos](../arquitectura/permisos.md#dónde-se-hace-cumplir-cada-control), [catálogo de servicios](../arquitectura/servicios.md) y [plan de la fase 1](../arquitectura/fase-1-plan.md#gateway)
 

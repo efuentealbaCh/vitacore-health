@@ -1,6 +1,6 @@
 # ADR-0006: Cifrado de campos en la aplicación y gestión de claves con KMS
 
-- Estado: Propuesto (pendiente de ✅arquitectura; proveedor de KMS pendiente)
+- Estado: Aceptado (aprobado por el usuario el 2026-12-21); proveedor de KMS pendiente
 - Fecha: 2026-12-20 (revisado el mismo día para microservicios: puntos 3, 4 y 7 de la decisión)
 - Detalle: [campos sensibles y claves](../arquitectura/datos-sensibles.md)
 

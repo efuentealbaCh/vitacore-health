@@ -1,6 +1,6 @@
 # ADR-0011: Consistencia entre servicios: outbox, inbox, proyecciones y fallos
 
-- Estado: Propuesto (pendiente de ✅arquitectura)
+- Estado: Aceptado (aprobado por el usuario el 2026-12-21)
 - Fecha: 2026-12-20
 - Detalle: [catálogo de servicios](../arquitectura/servicios.md#contratos-entre-servicios), [catálogo de eventos](../arquitectura/eventos.md) y [modelo de datos](../arquitectura/modelo-datos.md#tablas-comunes-de-mensajería-y-proyecciones)
 

@@ -1,6 +1,6 @@
 # Catálogo de eventos (Kafka)
 
-> Estado: **borrador técnico**, pendiente de ✅arquitectura. Decisiones: [ADR-0010](../adr/0010-mensajeria-con-kafka-y-eventos.md) (Kafka, Avro y registro), [ADR-0011](../adr/0011-consistencia-outbox-y-proyecciones.md) (outbox, inbox y proyecciones) y [ADR-0012](../adr/0012-auditoria-fail-closed-distribuida.md) (auditoría). Este documento es la vista legible; los contratos son los `.avsc` de `contracts/avro/` y los documentos AsyncAPI de `contracts/asyncapi/` ([documentación del código](documentacion-codigo.md#eventos-asyncapi-y-avro)).
+> Estado: **borrador técnico**, aprobado el 2026-12-21. Decisiones: [ADR-0010](../adr/0010-mensajeria-con-kafka-y-eventos.md) (Kafka, Avro y registro), [ADR-0011](../adr/0011-consistencia-outbox-y-proyecciones.md) (outbox, inbox y proyecciones) y [ADR-0012](../adr/0012-auditoria-fail-closed-distribuida.md) (auditoría). Este documento es la vista legible; los contratos son los `.avsc` de `contracts/avro/` y los documentos AsyncAPI de `contracts/asyncapi/` ([documentación del código](documentacion-codigo.md#eventos-asyncapi-y-avro)).
 
 ## Convenciones
 
@@ -28,7 +28,7 @@
 
 - En local: un broker, factor de replicación 1. En producción: factor 3 y `min.insync.replicas = 2`.
 - Cada `.dlt` tiene las mismas particiones que su topic y 30 días de retención.
-- Los topics compactados nunca reciben *tombstones*: en este dominio las entidades no se borran, cambian de estado.
+- En la operación normal, los topics compactados no reciben lápidas (*tombstones*): las entidades no se borran, cambian de estado. La única excepción es la supresión de los datos de un titular o el borrado de una ficha al vencer su plazo de conservación; ese procedimiento está pendiente ([datos sensibles](datos-sensibles.md#eventos-y-kafka), [pendientes](../pending.md)).
 - El orden solo importa por clave. Entre topics distintos no hay orden; por eso cada evento de estado es autosuficiente.
 
 ## Eventos

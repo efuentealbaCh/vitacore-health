@@ -1,6 +1,6 @@
 # Modelo de datos (ejemplo ilustrativo)
 
-> Estado: **borrador técnico**, pendiente de ✅arquitectura. Es un **ejemplo para fijar las decisiones** (una base por servicio, claves, restricciones, cifrado, outbox, proyecciones e inmutabilidad). Las migraciones Flyway reales las escribe `dba` en cada servicio (tarea F1-05 del [plan](fase-1-plan.md)), y puede ajustar nombres y tipos sin cambiar estas reglas. El cifrado se explica en [datos sensibles](datos-sensibles.md); los eventos, en el [catálogo de eventos](eventos.md).
+> Estado: **borrador técnico**, aprobado el 2026-12-21. Es un **ejemplo para fijar las decisiones** (una base por servicio, claves, restricciones, cifrado, outbox, proyecciones e inmutabilidad). Las migraciones Flyway reales las escribe `dba` en cada servicio (tarea F1-05 del [plan](fase-1-plan.md)), y puede ajustar nombres y tipos sin cambiar estas reglas. El cifrado se explica en [datos sensibles](datos-sensibles.md); los eventos, en el [catálogo de eventos](eventos.md).
 
 ## Reglas del modelo
 

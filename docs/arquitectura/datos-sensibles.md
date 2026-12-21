@@ -1,6 +1,6 @@
 # Campos sensibles, cifrado y gestión de claves
 
-> Estado: **borrador técnico**, pendiente de ✅arquitectura y de revisión de `legal`. Decisión: [ADR-0006](../adr/0006-cifrado-de-campos-y-gestion-de-claves.md); contenido de los eventos: [ADR-0010](../adr/0010-mensajeria-con-kafka-y-eventos.md). Base legal resumida en [cumplimiento legal](legal-cumplimiento.md).
+> Estado: **borrador técnico**, aprobado en lo arquitectónico el 2026-12-21 y pendiente de revisión de `legal`. Decisión: [ADR-0006](../adr/0006-cifrado-de-campos-y-gestion-de-claves.md); contenido de los eventos: [ADR-0010](../adr/0010-mensajeria-con-kafka-y-eventos.md). Base legal resumida en [cumplimiento legal](legal-cumplimiento.md).
 
 ## Clasificación
 

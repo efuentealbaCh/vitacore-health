@@ -20,7 +20,7 @@ Lugar físico de la clínica o centro de salud donde se atiende una hora.
 _Evitar_: sucursal, centro (como sinónimo de sede).
 
 **Prestador** (`Organization`, FHIR `Organization`):
-Clínica o centro de salud responsable de la ficha clínica y de los datos; un despliegue de VitaCore sirve a un prestador (propuesta).
+Clínica o centro de salud responsable de la ficha clínica y de los datos; un despliegue de VitaCore sirve a un solo prestador.
 _Evitar_: cliente, empresa.
 
 ## Usuarios, perfiles y permisos

@@ -1,6 +1,6 @@
 # Diagramas UML y C4
 
-> Estado: **borrador técnico**, pendiente de ✅arquitectura. Los diagramas están en Mermaid y se ven directamente en GitHub. Los nombres de clase son propuestas en inglés y siguen el [glosario](../../GLOSSARY.md). Los servicios están en el [catálogo de servicios](servicios.md), los eventos en el [catálogo de eventos](eventos.md) y el esquema físico en el [modelo de datos](modelo-datos.md).
+> Estado: **borrador técnico**, aprobado el 2026-12-21. Los diagramas están en Mermaid y se ven directamente en GitHub. Los nombres de clase son propuestas en inglés y siguen el [glosario](../../GLOSSARY.md). Los servicios están en el [catálogo de servicios](servicios.md), los eventos en el [catálogo de eventos](eventos.md) y el esquema físico en el [modelo de datos](modelo-datos.md).
 
 ## Contexto (C4 nivel 1)
 

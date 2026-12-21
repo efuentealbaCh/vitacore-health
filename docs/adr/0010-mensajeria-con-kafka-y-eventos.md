@@ -1,6 +1,6 @@
 # ADR-0010: Mensajería con Kafka, Avro y Schema Registry
 
-- Estado: Propuesto (pendiente de ✅arquitectura)
+- Estado: Aceptado (aprobado por el usuario el 2026-12-21)
 - Fecha: 2026-12-20
 - Decisión del usuario: usar Kafka desde el inicio para la comunicación asíncrona entre servicios.
 - Detalle: [catálogo de eventos](../arquitectura/eventos.md) (topics, esquemas, claves y consumidores)
@@ -42,6 +42,16 @@ Con una base por servicio ([ADR-0009](0009-microservicios-y-fronteras.md)), los 
 - Repositorio Maven adicional (Confluent) en la cadena de suministro: se fija por grupo (`io.confluent`) para que no sirva otros artefactos.
 - Los servicios dependen del registro al arrancar (resuelven y guardan en caché los id de esquema; sin eso no están *ready*), pero no en cada escritura ([ADR-0011](0011-consistencia-outbox-y-proyecciones.md)).
 - Cada esquema y cada topic nuevos pasan por el catálogo, la prueba de lista blanca y la revisión de `seguridad`.
+
+## Resultado del spike F1-01b (2026-12-21)
+Se probó con Spring Boot 4.2.1, PostgreSQL 18, Kafka 4.4.0 y Schema Registry 8.4.1 en Testcontainers. **Compatible, con dos ajustes obligatorios:**
+
+1. Excluir `org.apache.kafka:kafka-clients` de `io.confluent:kafka-avro-serializer`: Confluent trae `8.4.1-ccs`, que desplaza al 4.4.0 del BOM de Boot y no está en Maven Central.
+2. Declarar los paquetes de eventos en la propiedad de sistema `org.apache.avro.SERIALIZABLE_PACKAGES` al arrancar cada servicio y en las pruebas: sin eso, Avro 1.12.2 rechaza las clases generadas al consumir.
+
+Se comprobó que un evento publicado dos veces por una caída del relay se procesa una vez, que dos relays concurrentes no duplican, que el consumidor continúa la traza guardada en el outbox y que su *span* no incluye la clave del mensaje. Jackson 2 (2.22.3) y Jackson 3 (3.1.9) conviven.
+
+Quedan sin probar: Schema Registry caído y resolución de ids al arrancar, compatibilidad `FULL_TRANSITIVE`, `.dlt`, envío de trazas a un colector y arranque como imagen.
 
 ## Fuentes (consultadas el 2026-12-20)
 - [Descargas de Apache Kafka](https://kafka.apache.org/community/downloads/) (4.4.0 del 2026-10-22, imagen `apache/kafka:4.4.0`)

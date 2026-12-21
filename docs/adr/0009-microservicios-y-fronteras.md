@@ -1,6 +1,6 @@
 # ADR-0009: Microservicios, fronteras y datos por servicio
 
-- Estado: Propuesto (pendiente de ✅arquitectura)
+- Estado: Aceptado (aprobado por el usuario el 2026-12-21)
 - Fecha: 2026-12-20
 - Decisión del usuario: pasar del monolito modular a microservicios para demostrar conocimientos y buenas prácticas, con el mínimo de servicios defendible. Acepta el mayor costo y plazo.
 - Reemplaza: el estilo «monolito modular» de [ADR-0001](0001-monolito-modular-y-stack-base.md) y la estrategia de módulos de [ADR-0008](0008-estrategia-de-modulos.md).

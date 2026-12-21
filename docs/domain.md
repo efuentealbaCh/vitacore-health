@@ -12,8 +12,8 @@ Usa [el glosario](../GLOSSARY.md) para el vocabulario. [Producto](product.md) de
 ## Perfiles y roles
 - Cada usuario tiene un único perfil base: paciente, médico, administrativo o administrador. Solo un administrador lo cambia, nunca el propio usuario.
 - Un usuario puede adquirir roles adicionales compatibles con su perfil base (por ejemplo, un médico que también es jefe de sede o paciente). Cada otorgamiento tiene alcance (global o por sede), vigencia, otorgante y motivo, y queda auditado. Lo hace cumplir el servicio `identity`.
-- Nadie se otorga ni se revoca roles a sí mismo. **(propuesta: reglas de compatibilidad y vigencia máxima en la [matriz de permisos](arquitectura/permisos.md))**
-- Un rol vencido deja de regir en la petición siguiente en todos los servicios. Un rol revocado deja de regir en `identity` en la petición siguiente y en los demás servicios en segundos (objetivo: menos de 5 s). Si un servicio lleva más de 60 s sin poder confirmar que sus datos de roles están al día, deniega todos los permisos de personal. **(propuesta: reemplaza a «un rol revocado deja de regir en la petición siguiente», que solo era posible con una base compartida; requiere ✅requisitos)**
+- Solo un administrador otorga y revoca roles, y nadie se los otorga ni revoca a sí mismo. Las reglas de compatibilidad y vigencia máxima están en la [matriz de permisos](arquitectura/permisos.md).
+- Un rol vencido deja de regir en la petición siguiente en todos los servicios. Un rol revocado deja de regir en `identity` en la petición siguiente y en los demás servicios en segundos (objetivo: menos de 5 s). Si un servicio lleva más de 60 s sin poder confirmar que sus datos de roles están al día, deniega todos los permisos de personal. Reemplaza a «un rol revocado deja de regir en la petición siguiente», que solo era posible con una base compartida (aprobado el 2026-12-21).
 - Todo permiso de personal exige que el usuario haya iniciado sesión con MFA.
 
 ## Ficha clínica

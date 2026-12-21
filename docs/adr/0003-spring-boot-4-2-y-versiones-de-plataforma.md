@@ -1,6 +1,6 @@
 # ADR-0003: Spring Boot 4.2 y versiones de la plataforma
 
-- Estado: Propuesto (pendiente de ✅arquitectura)
+- Estado: Aceptado (aprobado por el usuario el 2026-12-21)
 - Fecha: 2026-12-20 (revisado el mismo día para microservicios: se retira Spring Modulith y se añaden Spring Cloud, Kafka, Schema Registry, Avro y OpenTelemetry)
 - Decisión del usuario: usar la versión de Spring Boot que esté recibiendo soporte; mantener Java 21 salvo razón de peso.
 - Sustituye: la mención a «Spring Boot 3» de [ADR-0001](0001-monolito-modular-y-stack-base.md) y de la [idea del proyecto](../vitacore-health.md).
@@ -39,7 +39,7 @@ Spring Boot **4.2.1** sobre **Java 21** (LTS). Versiones recomendadas:
 | Apache Avro | 1.12.2 | Catálogo de versiones (`avro`, `avro-compiler`) | Generación de código en `build-logic` ([ADR-0002](0002-gradle-como-herramienta-de-build.md)) |
 | OpenTelemetry y Micrometer Tracing | 1.68.x / 1.8.x | BOM de Boot (`spring-boot-starter-opentelemetry`) | [ADR-0015](0015-observabilidad-distribuida.md) |
 | Flyway | 12.11.x | BOM de Boot | En Boot 4 la autoconfiguración exige el starter `spring-boot-starter-flyway` (verificar al crear el build) |
-| Jackson | 3.1.x (`tools.jackson`) | BOM de Boot | El BOM sigue gestionando Jackson 2.21 para librerías que lo necesiten |
+| Jackson | 3.1.x (`tools.jackson`) | BOM de Boot | El BOM sigue gestionando Jackson 2 para librerías que lo necesiten (con el serializador de Confluent resuelve a 2.22.3) |
 | HAPI FHIR | 9.0.0 | Catálogo de versiones | Solo módulos sin JPA ([ADR-0004](0004-fhir-r5-con-hapi-fhir.md)) |
 | PostgreSQL (servidor) | 18 (18.7 o posterior) | Imagen de Compose y de Testcontainers | Soporte hasta 2030-11-14. La 19.0 salió el 2026-11-19: se reevalúa tras la 19.2 |
 | Driver PostgreSQL | 42.7.x | BOM de Boot | 42.7.14 en Boot 4.2.0 |
@@ -47,7 +47,7 @@ Spring Boot **4.2.1** sobre **Java 21** (LTS). Versiones recomendadas:
 | Testcontainers | 2.0.x | BOM de Boot | 2.0.5 en Boot 4.2.0. Los artefactos cambian de nombre (`testcontainers-postgresql`, `testcontainers-kafka`). Schema Registry con un contenedor genérico |
 | testcontainers-keycloak | 4.4.1 | Catálogo de versiones | Compilado contra Testcontainers 2.0.5 y Keycloak 26.8.2 |
 | JUnit Jupiter / Mockito | 6.1.x / 5.24.x | BOM de Boot | |
-| springdoc-openapi | 3.3.0 | Catálogo de versiones | La línea 3.x es la de Boot 4; confirmar su matriz para 4.2 en la tarea de spike ([ADR-0014](0014-documentacion-de-api-y-codigo.md)) |
+| springdoc-openapi | 3.3.0 | Catálogo de versiones | La línea 3.x es la de Boot 4; confirmar su matriz para 4.2 en la tarea F1-15 ([ADR-0014](0014-documentacion-de-api-y-codigo.md)) |
 | Gradle | 9.9.4 | Wrapper | Boot 4.2 admite Gradle 8.14+ y 9.x ([ADR-0002](0002-gradle-como-herramienta-de-build.md)) |
 | AsyncAPI (especificación) | 3.1.0 | Documentos en `contracts/asyncapi/` | Validados en la CI con el CLI de AsyncAPI (tag fijo al implementar) |
 | OpenTelemetry Collector, Grafana Tempo, Prometheus y Grafana | Tag fijo al implementar | Imágenes de Compose | Perfil `observability` |
@@ -64,8 +64,8 @@ Java 21 se mantiene: es LTS con soporte largo, HAPI FHIR exige como mínimo JDK 
 - Spring Boot 4.1.x: soporte hasta 2027-07-31, cinco meses menos que 4.2 y sin ventaja de compatibilidad sobre 4.2.
 
 ## Consecuencias
-- HAPI FHIR 9.0.0 compila contra Spring Framework 7.0 y Jackson 3.0, y VitaCore usará Spring 7.1 y Jackson 3.1. Como solo se usan módulos de HAPI sin JPA (estructuras, servidor REST y validación), el riesgo es bajo pero no nulo: la primera tarea de la fase 1 es un spike que lo comprueba ([plan](../arquitectura/fase-1-plan.md), tarea F1-01a). Si falla, las salidas son fijar las versiones conflictivas o esperar HAPI 9.2 (anunciado para el 2027-02-18), no volver a Boot 3.
-- El serializador de Confluent usa Jackson 2, que el BOM de Boot 4.2 sigue gestionando (2.21.x) junto a Jackson 3. El spike F1-01b comprueba que conviven sin conflictos.
+- HAPI FHIR 9.0.0 compila contra Spring Framework 7.0 y Jackson 3.0, y VitaCore usará Spring 7.1 y Jackson 3.1. Como solo se usan módulos de HAPI sin JPA (estructuras, servidor REST y validación), el riesgo es bajo pero no nulo. El usuario decidió (2026-12-21) no hacer un spike previo: se comprueba en la tarea F1-16 ([plan](../arquitectura/fase-1-plan.md)). Si falla, las salidas son fijar las versiones conflictivas o esperar HAPI 9.2 (anunciado para el 2027-02-18), no volver a Boot 3.
+- El serializador de Confluent usa Jackson 2, que el BOM de Boot 4.2 sigue gestionando (2.21.x) junto a Jackson 3. El spike F1-01b confirmó que conviven, con Jackson 2 en 2.22.3 ([ADR-0010](0010-mensajeria-con-kafka-y-eventos.md)).
 - La línea 4.2 y Spring Cloud 2026.0 dejan de tener soporte OSS el 2027-12-31: hay que planificar el salto a las líneas siguientes antes de esa fecha (registrado en [pendientes](../pending.md)).
 - Las versiones con «.x» se fijan al parche más reciente al crear el build. Dependabot propone las subidas de parche y cada subida pasa por `./gradlew check`.
 

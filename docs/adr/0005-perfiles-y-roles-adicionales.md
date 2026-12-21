@@ -1,6 +1,6 @@
 # ADR-0005: Perfil base, roles adicionales y autorización por recurso
 
-- Estado: Propuesto (pendiente de ✅arquitectura y de ✅requisitos para la matriz de permisos y la nueva regla de revocación)
+- Estado: Aceptado (aprobado por el usuario el 2026-12-21); aprobada la matriz de identidad y auditoría y la nueva regla de revocación; los permisos de agenda y ficha se confirman en sus fases
 - Fecha: 2026-12-20 (revisado el mismo día para microservicios: puntos 1, 3 y 6 de la decisión y consecuencias)
 - Decisión del usuario: cada usuario tiene un perfil base (paciente, médico, administrativo o administrador) y puede adquirir roles adicionales con vigencia, alcance y otorgante, todo auditado.
 - Detalle: [matriz de permisos](../arquitectura/permisos.md)
@@ -32,7 +32,7 @@ Keycloak autentica y cada servicio decide el permiso fino por recurso ([arquitec
 
 ## Consecuencias
 - La autorización necesita una consulta indexada por petición a la proyección local para cargar los otorgamientos vigentes. No se cachea en memoria en el MVP; si se mide un problema de rendimiento, se cachea como máximo 5 s, para no alejar más la revocación.
-- **Cambia la regla del producto «un rol revocado deja de regir en la petición siguiente»:** ahora rige en segundos en los demás servicios, con el límite fail-closed de 60 s. Requiere ✅requisitos ([reglas del producto](../domain.md), [pendientes](../pending.md)). Como referencia, un token de acceso ya válido sigue sirviendo hasta 5 min aunque se desactive la cuenta en Keycloak; la revocación de roles sigue siendo bastante más rápida.
+- **Cambia la regla del producto «un rol revocado deja de regir en la petición siguiente»:** ahora rige en segundos en los demás servicios, con el límite fail-closed de 60 s. Aprobado el 2026-12-21 ([reglas del producto](../domain.md), [pendientes](../pending.md)). Como referencia, un token de acceso ya válido sigue sirviendo hasta 5 min aunque se desactive la cuenta en Keycloak; la revocación de roles sigue siendo bastante más rápida.
 - Si `identity` o su camino de publicación se detienen más de 60 s, el personal queda bloqueado en los demás servicios. Es el costo de preferir la seguridad a la disponibilidad.
 - Alta de usuarios: en la fase 1 los usuarios ficticios se importan en el realm. El aprovisionamiento desde la aplicación (Admin API de Keycloak con una cuenta de servicio) queda para la fase 2.
 - La matriz de permisos es una propuesta técnica: los permisos exactos de administrativo, jefe de sede y administrador requieren ✅requisitos ([pendientes](../pending.md)).
