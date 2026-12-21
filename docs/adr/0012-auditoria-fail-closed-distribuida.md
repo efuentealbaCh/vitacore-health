@@ -1,6 +1,6 @@
 # ADR-0012: Auditoría fail-closed distribuida con outbox de auditoría local
 
-- Estado: Propuesto (pendiente de ✅arquitectura)
+- Estado: Aceptado (aprobado por el usuario el 2026-12-21)
 - Fecha: 2026-12-20
 - Decisión del usuario: si no se puede registrar la auditoría, el acceso se bloquea (fail-closed); se mantiene con microservicios.
 - Reemplaza: [ADR-0007](0007-auditoria-fail-closed.md). Se conservan su alcance, su contenido mínimo y su inmutabilidad en capas; cambia dónde y cómo se escribe el registro.

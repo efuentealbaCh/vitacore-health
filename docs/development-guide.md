@@ -12,6 +12,7 @@
 - [Requisitos](requisitos/): uno por feature.
 - [Decisiones de arquitectura](adr/).
 - [Tareas y estado](tareas/).
+- [Equipo de chats](equipo-chats.md): dejar repositorios y chats de T3 Code en otro equipo.
 - El [README](../README.md) es la entrada general del repositorio.
 
 ## Orden de lectura recomendado

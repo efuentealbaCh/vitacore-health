@@ -1,13 +1,13 @@
 ---
 name: verify-vitacore-health
-description: Verifica cambios en VitaCore (microservicios en un monorepo Gradle) con datos aislados, las comprobaciones del servicio o la librería afectados, los contratos y los flujos entre servicios relevantes.
+description: Verifica cambios en VitaCore (microservicios con un repositorio por servicio) con datos aislados, las comprobaciones del servicio o la librería afectados, los contratos y los flujos entre servicios relevantes.
 ---
 
 # Verificar VitaCore
 
 Úsala tras cambiar VitaCore o cuando pidan verificarlo. Lee [el mapa de cobertura](coverage.md), elige las rutas afectadas e informa qué se ejercitó y qué no.
 
-> Hasta la fase 1 no existen `settings.gradle.kts`, `./gradlew`, `services/`, `libs/`, `contracts/` ni `docker-compose.yml`. Si faltan, informa cada ruta como NO VERIFICADO con ese motivo; no los crees para verificar.
+> El código está en los repositorios hermanos `../vitacore-platform` y `../vitacore-<servicio>`; `docker-compose.yml` y `contracts/` aún no existen. Donde esta skill dice `:services:<servicio>:` o `:libs:<librería>:`, ejecuta la tarea dentro del repositorio correspondiente (para una librería, `./gradlew :<librería>:test` en la plataforma). Lo que falte, infórmalo como NO VERIFICADO; no lo crees para verificar.
 
 ## Identificar el objetivo
 Desde la raíz, registra `pwd`, `git rev-parse HEAD` y `git status --short`, y las versiones de `java -version`, `./gradlew --version`, `docker version` y `docker compose version` según la ruta elegida. Identifica qué proyectos toca el cambio (`services/<servicio>`, `libs/<librería>`, `contracts/`, `infra/`). Un cambio en una librería afecta a todos los servicios que la usan ([librerías](../../../docs/arquitectura/servicios.md#librerías-compartidas-libs)). Las pruebas unitarias no usan servicios externos; las de integración (`*IT.java`) levantan PostgreSQL, Keycloak, Kafka y Schema Registry efímeros con Testcontainers, y el entorno completo se levanta con Docker Compose. Usa siempre datos ficticios, nunca datos reales de pacientes. Antes de ejecutar algo que escribe datos, confirma que el entorno (contenedores, puertos, volúmenes, topics, `.env` y revisión) pertenece a este checkout y está aislado de otras personas y de producción. Una URL que responde no lo demuestra. Si no puedes confirmarlo, deja esa ruta como NO VERIFICADO.

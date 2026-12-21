@@ -1,6 +1,6 @@
 # ADR-0011: Consistencia entre servicios: outbox, inbox, proyecciones y fallos
 
-- Estado: Propuesto (pendiente de ✅arquitectura)
+- Estado: Aceptado (aprobado por el usuario el 2026-12-21)
 - Fecha: 2026-12-20
 - Detalle: [catálogo de servicios](../arquitectura/servicios.md#contratos-entre-servicios), [catálogo de eventos](../arquitectura/eventos.md) y [modelo de datos](../arquitectura/modelo-datos.md#tablas-comunes-de-mensajería-y-proyecciones)
 
@@ -43,7 +43,7 @@ Cada servicio tiene su base ([ADR-0009](0009-microservicios-y-fronteras.md)) y p
    | REST | Ruta `/api/v1` | Solo cambios aditivos; uno incompatible crea `/api/v2` y ambos conviven. `oasdiff` en la CI falla ante un cambio incompatible ([ADR-0014](0014-documentacion-de-api-y-codigo.md)) |
    | FHIR | Ruta `/fhir/r5` y versión de los perfiles | Igual que REST; otra versión FHIR es otra ruta |
    | Eventos | Sufijo `.v<N>` del topic y versión del esquema en el registro | `FULL_TRANSITIVE`; un cambio incompatible crea un topic nuevo ([ADR-0010](0010-mensajeria-con-kafka-y-eventos.md)) |
-   | Librerías compartidas | La del monorepo | Cambian junto con todos sus usuarios en el mismo commit |
+   | Librerías compartidas | La publicada por `vitacore-platform` | Cada servicio fija la versión que usa y se actualiza en su propio repositorio |
 
 ## Alternativas consideradas
 - **Relay con CDC (Debezium y Kafka Connect, *outbox event router*):** menor latencia y sin sondeo, pero suma un clúster de Kafka Connect, replicación lógica en cada base y otra pieza que operar. Para este volumen, el sondeo basta. Se reconsidera si la latencia del relay supera el objetivo.

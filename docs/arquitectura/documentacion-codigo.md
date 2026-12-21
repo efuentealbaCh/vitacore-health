@@ -1,6 +1,6 @@
 # Estándar de documentación de la API y del código
 
-> Estado: **borrador técnico**, pendiente de ✅arquitectura. Decisión: [ADR-0014](../adr/0014-documentacion-de-api-y-codigo.md). Las reglas cortas para revisar están en los [estándares de código](../../CODING_STANDARDS.md#documentación); aquí está el detalle con ejemplos. Nada de esto está implementado.
+> Estado: **borrador técnico**, aprobado el 2026-12-21. Decisión: [ADR-0014](../adr/0014-documentacion-de-api-y-codigo.md). Las reglas cortas para revisar están en los [estándares de código](../../CODING_STANDARDS.md#documentación); aquí está el detalle con ejemplos. Nada de esto está implementado.
 
 ## Qué se documenta, dónde y quién lo comprueba
 

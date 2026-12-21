@@ -1,6 +1,6 @@
 # Fase 1 (Base distribuida): diseño y plan de tareas
 
-> Estado: **borrador**, pendiente de ✅arquitectura y de ✅requisitos para el alcance de la fase. Nada de esto está implementado. Servicios: [ADR-0009](../adr/0009-microservicios-y-fronteras.md). Versiones: [ADR-0003](../adr/0003-spring-boot-4-2-y-versiones-de-plataforma.md). Build: [ADR-0002](../adr/0002-gradle-como-herramienta-de-build.md).
+> Estado: **aprobado** por el usuario el 2026-12-21 (arquitectura, alcance, estimación y recorte). Nada de esto está implementado. Servicios: [ADR-0009](../adr/0009-microservicios-y-fronteras.md). Versiones: [ADR-0003](../adr/0003-spring-boot-4-2-y-versiones-de-plataforma.md). Build: [ADR-0002](../adr/0002-gradle-como-herramienta-de-build.md).
 
 ## Objetivo y alcance
 
@@ -28,48 +28,23 @@ La [idea del proyecto](../vitacore-health.md) define la fase 1 como «repo, Dock
 - [Supuesto: el equipo de desarrollo tiene Docker con al menos 8 GB de RAM asignados.]
 - [Supuesto: la fase 1 no despliega en ningún entorno remoto; solo local y CI.]
 
-## Estructura del repositorio
+## Estructura de los repositorios
+
+Un repositorio por servicio ([ADR-0002](../adr/0002-gradle-como-herramienta-de-build.md)), como carpetas hermanas:
 
 ```text
-vitacore-health/
-├── settings.gradle.kts, build.gradle.kts, gradle.properties
-├── gradle/libs.versions.toml, gradle/wrapper/…, gradlew, gradlew.bat
-├── build-logic/                                  # convention plugins (build incluido)
-│   └── src/main/kotlin/vitacore.{java,library,service,avro}-conventions.gradle.kts
-├── services/
-│   ├── gateway/                                  # sin base de datos
-│   ├── identity/
-│   │   ├── build.gradle.kts
-│   │   ├── src/main/java/cl/vitacore/identity/…  # ver «Estructura de paquetes»
-│   │   ├── src/main/resources/application.yml, application-local.yml, application-prod.yml
-│   │   ├── src/main/resources/db/migration/V1__…sql   # Flyway de su base
-│   │   ├── src/main/resources/db/seed/…          # solo perfiles local y test: datos ficticios
-│   │   ├── src/test/java/…                       # *Test.java (unitarias y ArchUnit, sin Docker)
-│   │   └── src/integrationTest/java/…            # *IT.java (Testcontainers)
-│   ├── scheduling/  clinicalrecord/  audit/      # misma forma
-├── libs/
-│   ├── platform-core/  platform-security/  platform-crypto/  platform-messaging/
-│   └── platform-audit/ platform-fhir/      event-schemas/    platform-test/
-├── contracts/
-│   ├── openapi/<servicio>.yaml                   # generado por springdoc y versionado
-│   ├── asyncapi/<servicio>.yaml
-│   ├── avro/common/, avro/<servicio-dueño>/<Evento>.avsc, avro/<servicio-dueño>/history/
-│   └── fhir/CapabilityStatement-vitacore.json, smart-configuration.json, perfiles y value sets
-├── infra/
-│   ├── docker/service.Dockerfile                 # una imagen por servicio (ARG SERVICE)
-│   ├── postgres/init/01-roles-and-databases.sh   # bases y roles; contraseñas desde el entorno
-│   ├── kafka/create-topics.sh                    # lo ejecuta kafka-init
-│   ├── keycloak/realm-vitacore.json              # realm de desarrollo con usuarios ficticios
-│   ├── otel-collector/config.yaml, tempo/tempo.yaml, prometheus/prometheus.yml
-│   └── grafana/provisioning/{datasources,dashboards,alerting}/
-├── docker-compose.yml, .env.example, .dockerignore
-├── .github/workflows/ci.yml, .github/workflows/codeql.yml, .github/dependabot.yml
-└── docs/…
+vitacore-health/          # docs/, infra/, docker-compose.yml, .env.example
+vitacore-platform/        # build-logic/, platform-bom/, platform-*/, event-schemas/
+vitacore-gateway/         # src/, contracts/fhir/
+vitacore-identity/        # src/, contracts/ (OpenAPI y AsyncAPI), db/migration
+vitacore-scheduling/  vitacore-clinicalrecord/  vitacore-audit/   # misma forma
 ```
+
+Donde este plan dice `services/<servicio>`, `libs/<librería>` o `contracts/avro`, lee `vitacore-<servicio>`, `vitacore-platform/<librería>` y `vitacore-platform/event-schemas/src/main/avro`. Los comandos `./gradlew :services:<servicio>:...` se ejecutan sin ese prefijo dentro del repositorio del servicio. La CI (F1-09) es una por repositorio.
 
 ## Estructura de paquetes
 
-Cada servicio usa el paquete raíz `cl.vitacore.<servicio>` (`group = "cl.vitacore"`, pendiente de confirmar) con `domain`, `application`, `web`, `fhir`, `messaging`, `persistence` y `config`. El árbol y su contenido están en el [catálogo de servicios](servicios.md#estructura-interna-de-un-servicio); las reglas de ArchUnit, en [ADR-0009](../adr/0009-microservicios-y-fronteras.md). Las librerías usan `cl.vitacore.platform.<librería>` y `cl.vitacore.events` (clases generadas desde Avro). Cada paquete tiene `package-info.java` con Javadoc y `@NullMarked` ([documentación de código](documentacion-codigo.md)).
+Cada servicio usa el paquete raíz `cl.vitacore.<servicio>` (`group = "cl.vitacore"`) con `domain`, `application`, `web`, `fhir`, `messaging`, `persistence` y `config`. El árbol y su contenido están en el [catálogo de servicios](servicios.md#estructura-interna-de-un-servicio); las reglas de ArchUnit, en [ADR-0009](../adr/0009-microservicios-y-fronteras.md). Las librerías usan `cl.vitacore.platform.<librería>` y `cl.vitacore.events` (clases generadas desde Avro). Cada paquete tiene `package-info.java` con Javadoc y `@NullMarked` ([documentación de código](documentacion-codigo.md)).
 
 ## Build (Gradle)
 
@@ -84,7 +59,7 @@ Cada servicio usa el paquete raíz `cl.vitacore.<servicio>` (`group = "cl.vitaco
 | --- | --- |
 | Versión | `quay.io/keycloak/keycloak:26.8.3` en todos los entornos |
 | Base de datos | Propia (`keycloak`), separada de las de los servicios. En local está en el mismo servidor PostgreSQL |
-| Inicio de sesión | Por correo electrónico. Sin autorregistro (pendiente). Verificación de correo. Protección contra fuerza bruta. Política de contraseñas: largo mínimo de 12, sin repetir las últimas 5, distinta del usuario |
+| Inicio de sesión | Por correo electrónico. Sin autorregistro. Verificación de correo. Protección contra fuerza bruta. Política de contraseñas: largo mínimo de 12, sin repetir las últimas 5, distinta del usuario |
 | Realm roles | `patient`, `physician`, `administrative` y `administrator` (solo el perfil base). Rol compuesto `staff` = `physician` + `administrative` + `administrator`, usado en la condición de MFA |
 | Grupos | `/patients`, `/staff/physicians`, `/staff/administrative` y `/staff/administrators`, cada uno con su realm role, para administrar más fácil |
 | Clientes | `vitacore-api`: solo audiencia, sin flujos (la validan el gateway y todos los servicios). `vitacore-web`: público, Authorization Code + PKCE S256 obligatorio, redirect URIs exactas, sin implicit ni direct grants. `vitacore-api-tests`: **solo en `realm-test.json`**, con direct access grants para las pruebas. `vitacore-provisioner`: confidencial, con cuenta de servicio y permisos mínimos de `realm-management`, lo usa `identity` (fase 2). Clientes por servicio para *client credentials*: no hay en la fase 1 ([ADR-0013](../adr/0013-gateway-y-seguridad-entre-servicios.md)) |
@@ -261,11 +236,10 @@ El orden es obligatorio donde se indica una dependencia. «∥» indica que las 
 | Id | Tarea | Agente | Depende de | Paralelo con | Terminado cuando | Verificación | Jornadas |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | F1-00 | Aprobar el diseño, el alcance, la estimación y el recorte del MVP; resolver las preguntas bloqueantes de [pendientes](../pending.md) (paquete raíz, regla de revocación, licencia del Schema Registry) | Usuario y sesión principal | — | — | ✅arquitectura y ✅requisitos de la fase 1 dados en el prompt | — | 0,5–1 |
-| F1-01a | **Spike de plataforma web** (proyecto descartable): gateway Server Web MVC 5.1.1 que enruta a un servicio con HAPI 9.0.0 (`RestfulServer` R5), springdoc 3.3.0 y Tink sobre Boot 4.2.1 y Spring Cloud 2026.0.1; JWT validado en ambos | `backend` | F1-00 | F1-01b, F1-04 | `/fhir/r5/metadata` responde R5 a través del gateway; `/v3/api-docs` se genera; `dependencyInsight` sin conflictos de Spring ni de Jackson; informe del spike. **Si falla, se para y vuelve a `arquitecto`** | `./gradlew dependencyInsight --dependency tools.jackson.core` y `curl` al gateway | 1,5–3 |
-| F1-01b | **Spike de mensajería** (proyecto descartable): Kafka 4.4.0 y Schema Registry 8.4.1 en Testcontainers; clases generadas con `avro-compiler`; serializador de Confluent 8.4.1 (Jackson 2) junto a Jackson 3; outbox → relay con *advisory lock* → consumidor idempotente; `traceparent` en cabeceras; lista de atributos que añade la observación de Spring Kafka | `backend` | F1-00 | F1-01a, F1-04 | Un evento escrito en el outbox llega una sola vez al consumidor aunque el relay se reinicie a mitad; la traza enlaza productor y consumidor; informe. **Si falla, se para y vuelve a `arquitecto`** | `./gradlew integrationTest` del spike | 2–4 |
-| F1-02 | Monorepo: `settings.gradle.kts`, catálogo de versiones, `build-logic` con los cuatro convention plugins, cinco servicios vacíos con *health*, ocho librerías vacías, `package-info.java` con `@NullMarked`, reglas ArchUnit comunes y *doclint* | `backend` | F1-01a, F1-01b | F1-04 | `./gradlew test` en verde; un import prohibido, una clase pública sin Javadoc o una dependencia de servicio a servicio hacen fallar el build | `./gradlew compileJava test` | 1,5–3 |
+| F1-01b | **Spike de mensajería** (proyecto descartable): Kafka 4.4.0 y Schema Registry 8.4.1 en Testcontainers; clases generadas con `avro-compiler`; serializador de Confluent 8.4.1 (Jackson 2) junto a Jackson 3; outbox → relay con *advisory lock* → consumidor idempotente; `traceparent` en cabeceras; lista de atributos que añade la observación de Spring Kafka | `backend` | F1-00 | F1-04 | Un evento escrito en el outbox llega una sola vez al consumidor aunque el relay se reinicie a mitad; la traza enlaza productor y consumidor; informe. **Si falla, se para y vuelve a `arquitecto`** | `./gradlew integrationTest` del spike | 2–4 |
+| F1-02 | Repositorios: `vitacore-platform` (cuatro convention plugins, BOM, ocho librerías, reglas ArchUnit) y un repositorio por cada uno de los cinco servicios vacíos con *health* y `@NullMarked` | `backend` | F1-01b | F1-04 | `./gradlew check` en verde en los seis; un import prohibido, una clase pública sin Javadoc o una dependencia entre servicios hacen fallar el build | `./gradlew publishAll` y `./gradlew check` | 1,5–3 |
 | F1-03 | `platform-test`: contenedores únicos por JVM (PostgreSQL 18, Keycloak 26.8.3, Kafka 4.4.0 y Schema Registry 8.4.1), `realm-test.json`, ayuda para obtener tokens y configuración de JaCoCo | `qa` | F1-02 | F1-04, F1-05, F1-07 | Un `SmokeIT` por servicio obtiene un token y llega al servicio; cada contenedor se inicia una sola vez por JVM | `./gradlew integrationTest` | 1,5–3 |
-| F1-04 | Realm de Keycloak como código: roles, grupos, clientes, scopes, mappers, flujo con MFA y usuarios ficticios | `devops` (revisión de `seguridad`) | F1-00 | F1-01a, F1-01b, F1-02, F1-03 | La importación no da errores; el personal ficticio debe configurar OTP; el token trae `aud`, `acr` y `fhirUser` | Importación en el contenedor y token decodificado en local (sin registrarlo) | 1–2 |
+| F1-04 | Realm de Keycloak como código: roles, grupos, clientes, scopes, mappers, flujo con MFA y usuarios ficticios | `devops` (revisión de `seguridad`) | F1-00 | F1-01b, F1-02, F1-03 | La importación no da errores; el personal ficticio debe configurar OTP; el token trae `aud`, `acr` y `fhirUser` | Importación en el contenedor y token decodificado en local (sin registrarlo) | 1–2 |
 | F1-05 | Migraciones Flyway por servicio según el [modelo de datos](modelo-datos.md): script de bases y roles; `identity` completa; mensajería en `identity`, `scheduling` y `clinicalrecord`; proyección de acceso en `scheduling`, `clinicalrecord` y `audit`; `audit` completa con 24 particiones; semillas solo para local y test. **Punto de control: cambio de esquema** | `dba` | F1-02 | F1-03, F1-04, F1-07 | Pruebas de restricciones: superposición de roles, autootorgamiento, inmutabilidad de `audit_event` y `audit_outbox`, deduplicación por `event_id`, roles `_app` sin `DELETE`, ningún rol se conecta a otra base | `./gradlew integrationTest --tests '*Migration*IT'` | 2–3 |
 | F1-06 | Compose y `service.Dockerfile`: todos los contenedores de la [tabla](#docker-compose-local), `kafka-init`, `.env.example`, script de PostgreSQL y perfil `observability` (sin tableros) | `devops` | F1-02, F1-04 | F1-07, F1-08, F1-10 | `docker compose up -d --wait` deja todo sano; inicio de sesión con un usuario ficticio; los topics de la fase 1 existen con sus particiones | `docker compose -p vc-f1 up -d --wait` y `docker compose -p vc-f1 ps` | 2–3 |
 | F1-07 | `platform-crypto`: Tink, AAD, carga de juegos de claves por servicio, guarda de `prod` e índice ciego | `backend` | F1-02 | F1-03, F1-05, F1-06 | Pruebas: AAD de otra fila falla, una clave rotada sigue descifrando, `prod` con clave de prueba no arranca, RUN normalizado | `./gradlew :libs:platform-crypto:test` | 1–2 |
@@ -276,8 +250,8 @@ El orden es obligatorio donde se indica una dependencia. «∥» indica que las 
 | F1-12 | Auditoría distribuida: `platform-audit` (`AuditRecorder` en la misma transacción y en una propia, relay del `audit_outbox`, punto de control de la fuente) y servicio `audit` (ingesta idempotente, HMAC por fila, punto de control diario, conciliación, `GET /api/v1/audit-events` y métricas) | `backend` | F1-08, F1-10, F1-11 | F1-15, F1-16 | IT: una denegación queda auditada y llega a `audit`; si el `INSERT` en `audit_outbox` falla, 503 y sin cambios; un reenvío no duplica; una diferencia de conciliación da `MISMATCH` y alerta | `./gradlew :libs:platform-audit:integrationTest :services:audit:check` | 3–5 |
 | F1-13 | Perfiles y roles en `identity`: `UserAccount`, `RoleGrant`, compatibilidad, `RoleGrantService`, endpoints de la tabla de contratos, eventos al outbox y `AccessHeartbeat` | `backend` | F1-12 | F1-15, F1-16 | IT con los casos de las [secuencias](uml.md#asignar-un-rol-adicional-y-propagarlo): autootorgamiento 422 y auditado, superposición 409, revocación publicada, vigencia vencida ignorada | `./gradlew :services:identity:check` | 2,5–4 |
 | F1-14 | Proyección de acceso y límite de frescura en `scheduling`, `clinicalrecord` y `audit` (consumidor en `platform-security`, guarda `DENY_AUTHZ_STALE`, métrica de frescura). En `scheduling` y `clinicalrecord`, con un controlador de prueba solo en `src/integrationTest` | `backend` | F1-10, F1-13 | F1-15, F1-16 | IT: un otorgamiento llega a la proyección en menos de 5 s; sin latido por más de 60 s, los permisos de personal se deniegan (503 `AUTHZ_DATA_STALE`, auditado) y los `OWN` siguen | `./gradlew :services:scheduling:integrationTest :services:clinicalrecord:integrationTest` | 1,5–3 |
-| F1-15 | Gateway: rutas, filtros, métricas, contrato FHIR estático y Swagger UI agregado (solo `local`) | `backend` | F1-01a, F1-02, F1-08 | F1-12, F1-13, F1-14, F1-16 | IT: ruta desconocida 404; sin token 401 sin llegar al servicio; un `X-Request-Id` del cliente se reemplaza; `metadata` se sirve; Swagger UI da 404 con `prod` | `./gradlew :services:gateway:check` | 1,5–2,5 |
-| F1-16 | Arranque FHIR: `platform-fhir` (`RestfulServer`, cadena de validación y `OperationOutcome` con códigos), `contracts/fhir/` y la prueba de conformidad de cada servicio | `backend` | F1-01a, F1-08 | F1-12, F1-13, F1-14, F1-15 | IT: una ruta FHIR sin token da 401; un `Patient` inválido en `$validate` da 422 sin valores; la prueba de conformidad falla si un servicio declara un recurso que no está en el contrato | `./gradlew integrationTest --tests '*Fhir*IT'` | 1,5–3 |
+| F1-15 | Gateway: rutas, filtros, métricas, contrato FHIR estático y Swagger UI agregado (solo `local`) | `backend` | F1-02, F1-08 | F1-12, F1-13, F1-14, F1-16 | IT: ruta desconocida 404; sin token 401 sin llegar al servicio; un `X-Request-Id` del cliente se reemplaza; `metadata` se sirve; Swagger UI da 404 con `prod`; `dependencyInsight` sin conflictos de Spring ni de Jackson con Gateway y springdoc | `./gradlew :services:gateway:check` | 1,5–2,5 |
+| F1-16 | Arranque FHIR: `platform-fhir` (`RestfulServer`, cadena de validación y `OperationOutcome` con códigos), `contracts/fhir/` y la prueba de conformidad de cada servicio | `backend` | F1-08 | F1-12, F1-13, F1-14, F1-15 | IT: una ruta FHIR sin token da 401; un `Patient` inválido en `$validate` da 422 sin valores; la prueba de conformidad falla si un servicio declara un recurso que no está en el contrato; HAPI 9.0.0 funciona sobre Boot 4.2 (incluida la paginación de [FHIR](fhir.md)) | `./gradlew integrationTest --tests '*Fhir*IT'` | 1,5–3 |
 | F1-17 | Observabilidad: configuración del colector con lista blanca, Tempo, Prometheus de los cinco servicios, tableros y alertas de Grafana | `devops` | F1-06, F1-10 | F1-12 a F1-16 | Con el perfil `observability`, una petición al gateway aparece como traza en Tempo; las alertas de la [lista](#observabilidad) existen | `docker compose --profile observability up -d --wait` y consulta en Grafana | 1,5–3 |
 | F1-18 | Prueba canario de logs, trazas y topics | `qa` | F1-13, F1-15, F1-17 | F1-19 | La prueba falla si aparece el RUN, el nombre o el UUID de un paciente o actor ficticio en los logs o las trazas, o el RUN o el nombre en un topic; pasa con la configuración final | `./gradlew integrationTest --tests '*Canary*IT'` | 1–2 |
 | F1-19 | Pruebas de extremo a extremo y de resiliencia en Compose: Kafka detenido, `audit` detenido, proyección sin latido, mensaje venenoso, dos réplicas de un servicio | `qa` | F1-06, F1-12, F1-13, F1-14, F1-15 | F1-18 | Se cumplen los puntos 3 a 5 del criterio de terminado de la fase | Script de E2E documentado en [operación](../operations.md) | 2–3 |
@@ -290,7 +264,7 @@ Roles que no participan en la fase 1: `frontend`, `mobile`, `integraciones` (no 
 ### Puntos de control humano
 
 1. **F1-00:** ✅arquitectura y ✅requisitos (incluido el cambio de la regla de revocación). Sin ellos no empieza nada.
-2. **Tras F1-01a y F1-01b:** el usuario revisa los informes de los spikes. Si alguno falla, vuelve a `arquitecto` antes de crear el monorepo.
+2. **Tras F1-01b:** el usuario revisa el informe del spike. Si falla, vuelve a `arquitecto` antes de crear el monorepo.
 3. **F1-05:** cambio de esquema. El usuario aprueba las migraciones antes de que otras tareas dependan de ellas.
 4. **F1-09:** primer *workflow* en GitHub; el usuario confirma los permisos del repositorio.
 5. **F1-21:** revisión aprobada antes de dar la fase por terminada.
@@ -309,9 +283,9 @@ En jornadas de 3 horas de la persona (ver [supuestos](#supuestos)), con 5 jornad
 | Fase 4 (recordatorios, staging y demo) | 15 | 20 | 25 | ≈ 4 |
 | **MVP completo** | 114 | 148 | 182 | **≈ 30 (23 a 36), unos 7 meses** |
 
-- La idea original estimaba de 3 a 4 semanas para todo el MVP. Con microservicios, esa cifra no es realista: solo la fase 1 tiene 24 tareas, y más de un tercio existe solo por la distribución (Kafka, outbox, gateway, varias bases, contratos de eventos y trazas distribuidas).
+- La idea original estimaba de 3 a 4 semanas para todo el MVP. Con microservicios, esa cifra no es realista: solo la fase 1 tiene 23 tareas, y más de un tercio existe solo por la distribución (Kafka, outbox, gateway, varias bases, contratos de eventos y trazas distribuidas).
 - Por el mismo método, el monolito modular habría costado aproximadamente la mitad hasta un primer entregable equivalente. Es una estimación, no una medición; la diferencia es el costo que [ADR-0009](../adr/0009-microservicios-y-fronteras.md) acepta.
-- Lo que más puede alargar el plazo: los spikes (F1-01a y F1-01b), la depuración de pruebas distribuidas (contenedores, tiempos y orden de mensajes) y las rondas de revisión. Se recalcula al terminar F1-08, con datos reales.
+- Lo que más puede alargar el plazo: el spike F1-01b, la compatibilidad de HAPI FHIR (sin spike previo), la depuración de pruebas distribuidas (contenedores, tiempos y orden de mensajes) y las rondas de revisión. Se recalcula al terminar F1-08, con datos reales.
 
 ## Recorte del MVP
 
@@ -336,7 +310,7 @@ En jornadas de 3 horas de la persona (ver [supuestos](#supuestos)), con 5 jornad
 
 | Riesgo | Impacto | Mitigación |
 | --- | --- | --- |
-| HAPI FHIR 9.0.0 compilado contra Boot 4.0 y Jackson 3.0 falla con Boot 4.2 | Bloquea FHIR | Spike F1-01a primero. Salidas: fijar las versiones conflictivas o esperar HAPI 9.2. Nunca volver a Boot 3 |
+| HAPI FHIR 9.0.0 compilado contra Boot 4.0 y Jackson 3.0 falla con Boot 4.2 | Bloquea FHIR | Sin spike previo (decisión del usuario, 2026-12-21): se comprueba en F1-15 y F1-16. Salidas: fijar las versiones conflictivas o esperar HAPI 9.2. Nunca volver a Boot 3 |
 | El serializador de Confluent (Jackson 2) choca con Jackson 3 | Bloquea los eventos | Spike F1-01b. Salida: serializador Avro propio sobre `avro` y la API REST del registro, o Apicurio ([ADR-0010](../adr/0010-mensajeria-con-kafka-y-eventos.md)) |
 | Licencia del servidor de Schema Registry (Confluent Community License) | Restricción de uso comercial como servicio | Revisión de `legal` antes de producción; Apicurio Registry es compatible con la API de Confluent y se puede cambiar sin tocar los productores |
 | Plazo: la estimación supera con creces la idea original | Atraso y desgaste | Hito A y Hito B como entregas intermedias; recalcular tras F1-08 |

@@ -1,6 +1,6 @@
 # ADR-0009: Microservicios, fronteras y datos por servicio
 
-- Estado: Propuesto (pendiente de ✅arquitectura)
+- Estado: Aceptado (aprobado por el usuario el 2026-12-21)
 - Fecha: 2026-12-20
 - Decisión del usuario: pasar del monolito modular a microservicios para demostrar conocimientos y buenas prácticas, con el mínimo de servicios defendible. Acepta el mayor costo y plazo.
 - Reemplaza: el estilo «monolito modular» de [ADR-0001](0001-monolito-modular-y-stack-base.md) y la estrategia de módulos de [ADR-0008](0008-estrategia-de-modulos.md).
@@ -36,7 +36,7 @@ Hay beneficios que no dependen de la demostración y que justifican cada fronter
    - Los cambios de estado se publican como eventos en Kafka mediante un **outbox transaccional**. Los servicios que necesitan datos de otro mantienen una **proyección local** de solo lectura (por ejemplo, los otorgamientos de rol vigentes para autorizar).
    - HTTP síncrono entre servicios solo para comandos que necesitan el estado actual del dueño. En el MVP hay uno: `clinicalrecord` consulta la hora a `scheduling` al registrar una atención.
    - Cada comando cambia los datos de un solo servicio. No hay transacciones distribuidas; la única coordinación (atención registrada → hora `FULFILLED`) es una saga por coreografía.
-5. **Monorepo Gradle multiproyecto** ([ADR-0002](0002-gradle-como-herramienta-de-build.md)): `services/<servicio>` y `libs/<librería>`. Cada servicio es una imagen y un despliegue independientes. Las librerías compartidas son solo técnicas (seguridad, cifrado, mensajería, auditoría local, FHIR, errores y observabilidad) y los esquemas de eventos, que son contratos. **Ninguna librería contiene tipos ni reglas de dominio.**
+5. **Un repositorio por servicio** ([ADR-0002](0002-gradle-como-herramienta-de-build.md)): `vitacore-<servicio>`, más `vitacore-platform` para lo compartido. Cada servicio es una imagen y un despliegue independientes. Las librerías compartidas son solo técnicas (seguridad, cifrado, mensajería, auditoría local, FHIR, errores y observabilidad) y los esquemas de eventos, que son contratos. **Ninguna librería contiene tipos ni reglas de dominio.**
 6. **Estructura interna de cada servicio** (reemplaza a Spring Modulith): paquete raíz `cl.vitacore.<servicio>` con `domain`, `application`, `web`, `fhir`, `messaging`, `persistence` y `config`. Reglas de ArchUnit comunes (en `libs/platform-test`), ejecutadas en `./gradlew test` de cada servicio:
    - `domain` no depende de Spring Web, JPA, Kafka, HAPI ni de los demás paquetes del servicio;
    - los controladores (`web`) y los proveedores FHIR (`fhir`) no usan `persistence`; llaman a `application`;

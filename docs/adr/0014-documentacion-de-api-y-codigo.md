@@ -1,6 +1,6 @@
 # ADR-0014: Documentación de API, eventos y código
 
-- Estado: Propuesto (pendiente de ✅arquitectura)
+- Estado: Aceptado (aprobado por el usuario el 2026-12-21)
 - Fecha: 2026-12-20
 - Decisión del usuario: definir un estándar de documentación de la API (OpenAPI por servicio con springdoc) y del código (Javadoc, `package-info.java`, ADR, diagramas como código y AsyncAPI para los eventos).
 - Detalle: [estándar de documentación del código](../arquitectura/documentacion-codigo.md) y [estándares de código](../../CODING_STANDARDS.md#documentación)
@@ -33,7 +33,7 @@ Con varios servicios que se despliegan por separado, la documentación de las in
 ## Consecuencias
 - Herramientas nuevas en la CI: `oasdiff` y el CLI de AsyncAPI (imágenes con tag fijo al implementar). No llegan a las imágenes de los servicios.
 - Cada PR que cambia una API muestra el diff del contrato; `reviewer` lo revisa como código.
-- springdoc 3.3.0 sobre Boot 4.2 se confirma en el spike de la fase 1 ([plan](../arquitectura/fase-1-plan.md)).
+- springdoc 3.3.0 sobre Boot 4.2 se confirma en la tarea F1-15 de la fase 1 ([plan](../arquitectura/fase-1-plan.md)).
 
 ## Fuentes (consultadas el 2026-12-20)
 - [springdoc-openapi](https://springdoc.org/) (3.3.0; `springdoc.swagger-ui.urls`)

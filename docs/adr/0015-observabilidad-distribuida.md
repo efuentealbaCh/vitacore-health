@@ -1,6 +1,6 @@
 # ADR-0015: Observabilidad distribuida con trazas
 
-- Estado: Propuesto (pendiente de ✅arquitectura)
+- Estado: Aceptado (aprobado por el usuario el 2026-12-21)
 - Fecha: 2026-12-20
 - Detalle: [plan de la fase 1](../arquitectura/fase-1-plan.md#observabilidad) y [qué nunca va a logs, métricas ni trazas](../arquitectura/datos-sensibles.md#qué-nunca-va-a-logs-métricas-trazas-ni-mensajes-de-error)
 

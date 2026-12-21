@@ -1,6 +1,6 @@
 # Perfiles, roles y matriz de permisos
 
-> Estado: **borrador técnico**, pendiente de ✅arquitectura (mecanismo) y de ✅requisitos (qué puede hacer cada rol). La decisión está en [ADR-0005](../adr/0005-perfiles-y-roles-adicionales.md); dónde se aplica cada control entre el gateway y los servicios, en [ADR-0013](../adr/0013-gateway-y-seguridad-entre-servicios.md). El vocabulario está en el [glosario](../../GLOSSARY.md).
+> Estado: **borrador técnico**, con el mecanismo, la compatibilidad de roles y los permisos de identidad y auditoría aprobados el 2026-12-21; los de agenda y ficha clínica se confirman en sus fases. La decisión está en [ADR-0005](../adr/0005-perfiles-y-roles-adicionales.md); dónde se aplica cada control entre el gateway y los servicios, en [ADR-0013](../adr/0013-gateway-y-seguridad-entre-servicios.md). El vocabulario está en el [glosario](../../GLOSSARY.md).
 
 ## Modelo
 
@@ -25,7 +25,7 @@
 | `ADMINISTRATOR` | Administrador | Solo como perfil base | `GLOBAL`, sin acceso al contenido clínico |
 | `AUDITOR` | Auditor (encargado de cumplimiento o delegado de protección de datos) | Solo como rol adicional | `GLOBAL`, solo auditoría |
 
-### Compatibilidad entre perfil base y roles adicionales (propuesta)
+### Compatibilidad entre perfil base y roles adicionales
 
 | Perfil base | + `PATIENT` | + `ADMINISTRATIVE` | + `SITE_MANAGER` | + `AUDITOR` |
 | --- | --- | --- | --- | --- |
@@ -38,7 +38,7 @@ Ejemplos: un médico que también es jefe de la sede Centro tiene `PHYSICIAN` (b
 
 ### Reglas de otorgamiento
 
-1. Solo un `ADMINISTRATOR` otorga o revoca roles y cambia perfiles base.
+1. Solo un `ADMINISTRATOR` otorga o revoca roles y cambia perfiles base. El jefe de sede no otorga roles y `AUDITOR` no requiere una segunda aprobación.
 2. Nadie se otorga ni se revoca roles a sí mismo, ni cambia su propio perfil.
 3. El motivo es obligatorio y nunca contiene datos de salud (se valida el largo y se advierte en la interfaz).
 4. Vigencia máxima de un rol adicional de personal: 12 meses, renovable con un otorgamiento nuevo. `PATIENT` no vence.
@@ -46,7 +46,7 @@ Ejemplos: un médico que también es jefe de la sede Centro tiene `PHYSICIAN` (b
 6. No puede haber dos otorgamientos vigentes del mismo rol, sede y usuario que se superpongan (restricción `EXCLUDE` en la base `identity`, ver [modelo de datos](modelo-datos.md)).
 7. Al cambiar el perfil base se revocan automáticamente los roles que dejan de ser compatibles, en la misma transacción y con su evento de auditoría.
 8. Otorgar, revocar, cambiar un perfil y cada intento denegado de hacerlo generan un evento de auditoría (fail-closed, [ADR-0012](../adr/0012-auditoria-fail-closed-distribuida.md)).
-9. **Propagación (propuesta, requiere ✅requisitos):** un otorgamiento o una revocación se aplica en `identity` al confirmar la transacción y en los demás servicios cuando su proyección recibe el evento (objetivo p99 < 5 s). Si la proyección de un servicio lleva más de 60 s sin latido de `identity`, ese servicio deniega todos los permisos de personal (`DENY_AUTHZ_STALE`). El vencimiento de la vigencia no depende de eventos: cada servicio lo evalúa en cada petición con su reloj. Esto reemplaza la regla anterior de «efecto en la petición siguiente», que solo era posible con una base compartida.
+9. **Propagación:** un otorgamiento o una revocación se aplica en `identity` al confirmar la transacción y en los demás servicios cuando su proyección recibe el evento (objetivo p99 < 5 s). Si la proyección de un servicio lleva más de 60 s sin latido de `identity`, ese servicio deniega todos los permisos de personal (`DENY_AUTHZ_STALE`). El vencimiento de la vigencia no depende de eventos: cada servicio lo evalúa en cada petición con su reloj. Esto reemplaza la regla anterior de «efecto en la petición siguiente», que solo era posible con una base compartida.
 
 ## Condiciones de alcance
 
@@ -75,7 +75,7 @@ Cada celda indica el alcance con el que el rol puede ejecutar la acción. «—�
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Paciente (identificación y contacto) | leer | OWN | TREATING | LOOKUP | LOOKUP | — | — |
 | Paciente | buscar | — | TREATING | LOOKUP (solo RUN exacto) | LOOKUP (solo RUN exacto) | — | — |
-| Paciente | registrar | — (autorregistro pendiente) | — | GLOBAL | GLOBAL | — | — |
+| Paciente | registrar | — (sin autorregistro en el MVP) | — | GLOBAL | GLOBAL | — | — |
 | Paciente | actualizar contacto | OWN | — | LOOKUP | LOOKUP | — | — |
 | Paciente | corregir identificación (RUN, nombres) | — | — | LOOKUP, con motivo | LOOKUP, con motivo | — | — |
 | Profesional, sede, especialidad | leer y buscar | Todos | Todos | Todos | Todos | Todos | Todos |

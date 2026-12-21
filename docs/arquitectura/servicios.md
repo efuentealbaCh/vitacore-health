@@ -1,6 +1,6 @@
 # Catálogo de servicios
 
-> Estado: **borrador técnico**, pendiente de ✅arquitectura. Decisión: [ADR-0009](../adr/0009-microservicios-y-fronteras.md). Los eventos están en el [catálogo de eventos](eventos.md), las tablas en el [modelo de datos](modelo-datos.md) y los permisos en la [matriz](permisos.md).
+> Estado: **borrador técnico**, aprobado el 2026-12-21. Decisión: [ADR-0009](../adr/0009-microservicios-y-fronteras.md). Los eventos están en el [catálogo de eventos](eventos.md), las tablas en el [modelo de datos](modelo-datos.md) y los permisos en la [matriz](permisos.md).
 
 ## Resumen
 
@@ -79,7 +79,7 @@ No hay más llamadas síncronas entre servicios. Una nueva se propone con su jus
 
 ## Estructura interna de un servicio
 
-Paquete raíz `cl.vitacore.<servicio>` (`group = "cl.vitacore"`, pendiente de confirmar). Las reglas de ArchUnit están en [ADR-0009](../adr/0009-microservicios-y-fronteras.md).
+Paquete raíz `cl.vitacore.<servicio>` (`group = "cl.vitacore"`). Las reglas de ArchUnit están en [ADR-0009](../adr/0009-microservicios-y-fronteras.md).
 
 ```text
 cl.vitacore.scheduling
