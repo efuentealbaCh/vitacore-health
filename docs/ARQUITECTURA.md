@@ -2,7 +2,7 @@
 
 > Estado: **arquitectura aprobada** por el usuario el 2026-12-21; lo marcado como propuesta sigue por confirmar. Nada está implementado. Resume las decisiones; el detalle está en [arquitectura/](arquitectura/) y las razones en los [ADR](adr/). Lo no decidido está en [observaciones pendientes](pending.md).
 
-VitaCore es un backend de **microservicios** en **Java 21 y Spring Boot 4.2**, en un monorepo **Gradle** multiproyecto. Hacia afuera hay una sola entrada, un **gateway** (Spring Cloud Gateway), que expone la API REST propia (`/api/v1`) y la API **HL7 FHIR R5** (`/fhir/r5`). Detrás hay cuatro servicios de negocio: `identity`, `scheduling`, `clinicalrecord` y `audit`. **Cada servicio tiene su propia base PostgreSQL 18**, versionada con Flyway, y ningún servicio lee la base de otro. Los servicios se comunican por eventos en **Kafka** (Avro con Schema Registry), publicados con un **outbox transaccional**, y mantienen proyecciones locales de los datos que necesitan de otros. **Keycloak 26.8** autentica (OAuth2/OIDC, MFA para el personal); el gateway y cada servicio validan el JWT, y cada servicio decide el permiso fino sobre sus recursos. Los datos sensibles se cifran por campo con claves propias de cada servicio, envueltas por un KMS. Cada acceso a datos de pacientes queda auditado de forma **fail-closed**: primero en un outbox local, en la misma transacción, y luego consolidado en `audit`. En local, todo levanta con `docker compose up`.
+VitaCore es un backend de **microservicios** en **Java 21 y Spring Boot 4.2**, con **un repositorio por servicio** y build con **Gradle**. Hacia afuera hay una sola entrada, un **gateway** (Spring Cloud Gateway), que expone la API REST propia (`/api/v1`) y la API **HL7 FHIR R5** (`/fhir/r5`). Detrás hay cuatro servicios de negocio: `identity`, `scheduling`, `clinicalrecord` y `audit`. **Cada servicio tiene su propia base PostgreSQL 18**, versionada con Flyway, y ningún servicio lee la base de otro. Los servicios se comunican por eventos en **Kafka** (Avro con Schema Registry), publicados con un **outbox transaccional**, y mantienen proyecciones locales de los datos que necesitan de otros. **Keycloak 26.8** autentica (OAuth2/OIDC, MFA para el personal); el gateway y cada servicio validan el JWT, y cada servicio decide el permiso fino sobre sus recursos. Los datos sensibles se cifran por campo con claves propias de cada servicio, envueltas por un KMS. Cada acceso a datos de pacientes queda auditado de forma **fail-closed**: primero en un outbox local, en la misma transacción, y luego consolidado en `audit`. En local, todo levanta con `docker compose up`.
 
 ## Componentes
 
@@ -48,7 +48,7 @@ Además, `identity`, `scheduling` y `clinicalrecord` publican sus eventos de aud
 - Toda API y todo evento tiene un contrato versionado en `contracts/` que la CI valida ([ADR-0014](adr/0014-documentacion-de-api-y-codigo.md), [documentación de código](arquitectura/documentacion-codigo.md)).
 
 ## Construcción
-Monorepo Gradle con Kotlin DSL, wrapper (`./gradlew`), convention plugins en `build-logic` y catálogo de versiones. Cada servicio es una imagen independiente. Comandos: `./gradlew compileJava`, `./gradlew test` (unitarias y ArchUnit), `./gradlew integrationTest` (Testcontainers con PostgreSQL, Keycloak, Kafka y Schema Registry reales), `./gradlew check` (todo, más análisis estático, Javadoc, contratos y JaCoCo ≥ 70 % por servicio) y `./gradlew :services:<servicio>:check` para uno solo. Ver [ADR-0002](adr/0002-gradle-como-herramienta-de-build.md) y [la operación](operations.md).
+Un repositorio por servicio más `vitacore-platform` (convention plugins, BOM, librerías y esquemas de eventos, publicados como artefactos) y este repositorio (documentación e infraestructura). Cada servicio es una imagen independiente y se comprueba con `./gradlew check` dentro de su repositorio. Las rutas `services/`, `libs/` y `contracts/avro` de otros documentos se traducen según [ADR-0002](adr/0002-gradle-como-herramienta-de-build.md), y ver también [la operación](operations.md).
 
 ## Documentos de detalle
 
@@ -70,7 +70,7 @@ Monorepo Gradle con Kotlin DSL, wrapper (`./gradlew`), convention plugins en `bu
 | ADR | Decisión | Estado |
 | --- | --- | --- |
 | [0001](adr/0001-monolito-modular-y-stack-base.md) | Monolito modular y stack base | Reemplazado por 0009 |
-| [0002](adr/0002-gradle-como-herramienta-de-build.md) | Gradle (Kotlin DSL), monorepo multiproyecto | Aceptado |
+| [0002](adr/0002-gradle-como-herramienta-de-build.md) | Gradle (Kotlin DSL), un repositorio por servicio | Aceptado |
 | [0003](adr/0003-spring-boot-4-2-y-versiones-de-plataforma.md) | Spring Boot 4.2.1 y versiones de la plataforma | Aceptado |
 | [0004](adr/0004-fhir-r5-con-hapi-fhir.md) | FHIR R5 con el servidor REST de HAPI, por servicio | Aceptado |
 | [0005](adr/0005-perfiles-y-roles-adicionales.md) | Perfil base, roles adicionales y autorización por recurso | Aceptado |

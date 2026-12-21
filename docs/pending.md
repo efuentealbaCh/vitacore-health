@@ -50,7 +50,7 @@ Resuelto el 2026-12-20 y aprobado el 2026-12-21: versión de Spring Boot ([ADR-0
 ## Operación (usuario, `devops`)
 - Destino de la demo desplegada, respaldos de cada base, prueba de restauración y objetivos RPO y RTO.
 - Retención y destino de los logs centralizados y de las trazas.
-- Construir y probar en la CI solo los servicios afectados por un cambio (filtros de rutas o detección de proyectos afectados por Gradle); en la fase 1 se construye todo.
+- Registro donde publicar los artefactos de `vitacore-platform` para la CI (propuesta: GitHub Packages) y cómo versionarlos (`devops`).
 - Si se incorpora un cliente web para la demo, crear `DESIGN.md` y ampliar la verificación con la interfaz.
 
 ## Harness y documentación

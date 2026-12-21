@@ -1,6 +1,6 @@
 # Desarrollo y operación
 
-> **NO VERIFICADO.** Hoy el repositorio no tiene `settings.gradle.kts`, Gradle Wrapper, servicios ni `docker-compose.yml`: se crean en la fase 1. Los comandos de abajo son los previstos en [ADR-0002](adr/0002-gradle-como-herramienta-de-build.md) y en el [plan de la fase 1](arquitectura/fase-1-plan.md), y no se pueden ejecutar todavía. La configuración de ejemplo irá en un `.env.example` en la raíz.
+> **Parcialmente verificado.** Desde el 2026-12-21 existen `vitacore-platform` y los cinco servicios vacíos; `docker-compose.yml` aún no. Los comandos de abajo son los previstos en [ADR-0002](adr/0002-gradle-como-herramienta-de-build.md) y en el [plan de la fase 1](arquitectura/fase-1-plan.md), y no se pueden ejecutar todavía. La configuración de ejemplo irá en un `.env.example` en la raíz.
 
 ## Desarrollo local
 - Requisitos: JDK 21 y Docker con Docker Compose v2, con al menos 8 GB de RAM para Docker. Gradle no hace falta instalado: se usa `./gradlew`.
@@ -11,23 +11,17 @@
 - Los secretos (contraseñas de cada base, clientes de Keycloak, juegos de claves de cada servicio) se leen de variables de entorno; nunca van al repositorio.
 
 ## Compilar y probar
-| Para | Comando | Necesita Docker |
+Cada repositorio se compila por separado. Primero, una vez y tras cada cambio en `vitacore-platform`: `./gradlew publishAll` en ese repositorio.
+
+| Para | Comando, dentro del repositorio | Necesita Docker |
 | --- | --- | --- |
-| Compilar todo | `./gradlew compileJava` | No |
-| Unitarias y ArchUnit de todo el monorepo | `./gradlew test` | No |
-| Integración de todo el monorepo (Testcontainers con PostgreSQL, Keycloak, Kafka y Schema Registry) | `./gradlew integrationTest` | Sí |
-| Todo, con análisis estático, Javadoc, contratos y cobertura ≥ 70 % por servicio | `./gradlew check` | Sí |
-| Un servicio y las librerías que usa | `./gradlew :services:<servicio>:check` | Sí |
-| Una librería | `./gradlew :libs:<librería>:test` | No |
-| Una clase de prueba | `./gradlew :services:<servicio>:test --tests <Clase>` o `./gradlew :services:<servicio>:integrationTest --tests <Clase>IT` | La segunda, sí |
-| Contrato OpenAPI de un servicio | `./gradlew :services:<servicio>:integrationTest --tests OpenApiContractIT` | Sí |
-| Compatibilidad de los esquemas Avro | `./gradlew :libs:event-schemas:check` | No |
+| Compilar | `./gradlew compileJava` | No |
+| Unitarias y ArchUnit | `./gradlew test` | No |
+| Integración | `./gradlew integrationTest` | Sí, cuando existan pruebas con Testcontainers |
+| Todo (formato, análisis, pruebas, Javadoc y cobertura) | `./gradlew check` | Igual |
 
 ## Depurar un servicio fuera de Docker
-1. `docker compose stop identity` (o el servicio que se quiera depurar).
-2. `./gradlew :services:identity:bootRun` con el perfil `local`: usa el puerto 8091 (`scheduling` 8092, `clinicalrecord` 8093, `audit` 8094) y se conecta por `localhost` a PostgreSQL, Kafka, Schema Registry y Keycloak.
-3. Para que el gateway lo use: `VITACORE_ROUTES_IDENTITY_URI=http://host.docker.internal:8091 docker compose up -d gateway`.
-4. Al terminar: `docker compose up -d identity gateway` para volver a la configuración normal.
+En el repositorio del servicio: `./gradlew bootRun --args='--spring.profiles.active=local'`. Puertos: gateway 8080, `identity` 8091, `scheduling` 8092, `clinicalrecord` 8093 y `audit` 8094; la salud (gestión) en 9090 a 9094 respectivamente. La conexión con la infraestructura de Compose se documentará cuando exista (F1-06). Ojo: 9090 y 9094 coinciden con los puertos previstos de Prometheus y Kafka; se ajusta en F1-06.
 
 ## Runbooks (previstos)
 - **Outbox de auditoría atrasado** (alerta `vitacore.audit.outbox.oldest.age` > 5 min): revisar si Kafka o el registro están caídos (`docker compose ps`, salud del servicio). El acceso sigue funcionando y los eventos se publican al volver; no se borra nada a mano.

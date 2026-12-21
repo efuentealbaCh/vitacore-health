@@ -28,44 +28,19 @@ La [idea del proyecto](../vitacore-health.md) define la fase 1 como «repo, Dock
 - [Supuesto: el equipo de desarrollo tiene Docker con al menos 8 GB de RAM asignados.]
 - [Supuesto: la fase 1 no despliega en ningún entorno remoto; solo local y CI.]
 
-## Estructura del repositorio
+## Estructura de los repositorios
+
+Un repositorio por servicio ([ADR-0002](../adr/0002-gradle-como-herramienta-de-build.md)), como carpetas hermanas:
 
 ```text
-vitacore-health/
-├── settings.gradle.kts, build.gradle.kts, gradle.properties
-├── gradle/libs.versions.toml, gradle/wrapper/…, gradlew, gradlew.bat
-├── build-logic/                                  # convention plugins (build incluido)
-│   └── src/main/kotlin/vitacore.{java,library,service,avro}-conventions.gradle.kts
-├── services/
-│   ├── gateway/                                  # sin base de datos
-│   ├── identity/
-│   │   ├── build.gradle.kts
-│   │   ├── src/main/java/cl/vitacore/identity/…  # ver «Estructura de paquetes»
-│   │   ├── src/main/resources/application.yml, application-local.yml, application-prod.yml
-│   │   ├── src/main/resources/db/migration/V1__…sql   # Flyway de su base
-│   │   ├── src/main/resources/db/seed/…          # solo perfiles local y test: datos ficticios
-│   │   ├── src/test/java/…                       # *Test.java (unitarias y ArchUnit, sin Docker)
-│   │   └── src/integrationTest/java/…            # *IT.java (Testcontainers)
-│   ├── scheduling/  clinicalrecord/  audit/      # misma forma
-├── libs/
-│   ├── platform-core/  platform-security/  platform-crypto/  platform-messaging/
-│   └── platform-audit/ platform-fhir/      event-schemas/    platform-test/
-├── contracts/
-│   ├── openapi/<servicio>.yaml                   # generado por springdoc y versionado
-│   ├── asyncapi/<servicio>.yaml
-│   ├── avro/common/, avro/<servicio-dueño>/<Evento>.avsc, avro/<servicio-dueño>/history/
-│   └── fhir/CapabilityStatement-vitacore.json, smart-configuration.json, perfiles y value sets
-├── infra/
-│   ├── docker/service.Dockerfile                 # una imagen por servicio (ARG SERVICE)
-│   ├── postgres/init/01-roles-and-databases.sh   # bases y roles; contraseñas desde el entorno
-│   ├── kafka/create-topics.sh                    # lo ejecuta kafka-init
-│   ├── keycloak/realm-vitacore.json              # realm de desarrollo con usuarios ficticios
-│   ├── otel-collector/config.yaml, tempo/tempo.yaml, prometheus/prometheus.yml
-│   └── grafana/provisioning/{datasources,dashboards,alerting}/
-├── docker-compose.yml, .env.example, .dockerignore
-├── .github/workflows/ci.yml, .github/workflows/codeql.yml, .github/dependabot.yml
-└── docs/…
+vitacore-health/          # docs/, infra/, docker-compose.yml, .env.example
+vitacore-platform/        # build-logic/, platform-bom/, platform-*/, event-schemas/
+vitacore-gateway/         # src/, contracts/fhir/
+vitacore-identity/        # src/, contracts/ (OpenAPI y AsyncAPI), db/migration
+vitacore-scheduling/  vitacore-clinicalrecord/  vitacore-audit/   # misma forma
 ```
+
+Donde este plan dice `services/<servicio>`, `libs/<librería>` o `contracts/avro`, lee `vitacore-<servicio>`, `vitacore-platform/<librería>` y `vitacore-platform/event-schemas/src/main/avro`. Los comandos `./gradlew :services:<servicio>:...` se ejecutan sin ese prefijo dentro del repositorio del servicio. La CI (F1-09) es una por repositorio.
 
 ## Estructura de paquetes
 
@@ -262,7 +237,7 @@ El orden es obligatorio donde se indica una dependencia. «∥» indica que las 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | F1-00 | Aprobar el diseño, el alcance, la estimación y el recorte del MVP; resolver las preguntas bloqueantes de [pendientes](../pending.md) (paquete raíz, regla de revocación, licencia del Schema Registry) | Usuario y sesión principal | — | — | ✅arquitectura y ✅requisitos de la fase 1 dados en el prompt | — | 0,5–1 |
 | F1-01b | **Spike de mensajería** (proyecto descartable): Kafka 4.4.0 y Schema Registry 8.4.1 en Testcontainers; clases generadas con `avro-compiler`; serializador de Confluent 8.4.1 (Jackson 2) junto a Jackson 3; outbox → relay con *advisory lock* → consumidor idempotente; `traceparent` en cabeceras; lista de atributos que añade la observación de Spring Kafka | `backend` | F1-00 | F1-04 | Un evento escrito en el outbox llega una sola vez al consumidor aunque el relay se reinicie a mitad; la traza enlaza productor y consumidor; informe. **Si falla, se para y vuelve a `arquitecto`** | `./gradlew integrationTest` del spike | 2–4 |
-| F1-02 | Monorepo: `settings.gradle.kts`, catálogo de versiones, `build-logic` con los cuatro convention plugins, cinco servicios vacíos con *health*, ocho librerías vacías, `package-info.java` con `@NullMarked`, reglas ArchUnit comunes y *doclint* | `backend` | F1-01b | F1-04 | `./gradlew test` en verde; un import prohibido, una clase pública sin Javadoc o una dependencia de servicio a servicio hacen fallar el build | `./gradlew compileJava test` | 1,5–3 |
+| F1-02 | Repositorios: `vitacore-platform` (cuatro convention plugins, BOM, ocho librerías, reglas ArchUnit) y un repositorio por cada uno de los cinco servicios vacíos con *health* y `@NullMarked` | `backend` | F1-01b | F1-04 | `./gradlew check` en verde en los seis; un import prohibido, una clase pública sin Javadoc o una dependencia entre servicios hacen fallar el build | `./gradlew publishAll` y `./gradlew check` | 1,5–3 |
 | F1-03 | `platform-test`: contenedores únicos por JVM (PostgreSQL 18, Keycloak 26.8.3, Kafka 4.4.0 y Schema Registry 8.4.1), `realm-test.json`, ayuda para obtener tokens y configuración de JaCoCo | `qa` | F1-02 | F1-04, F1-05, F1-07 | Un `SmokeIT` por servicio obtiene un token y llega al servicio; cada contenedor se inicia una sola vez por JVM | `./gradlew integrationTest` | 1,5–3 |
 | F1-04 | Realm de Keycloak como código: roles, grupos, clientes, scopes, mappers, flujo con MFA y usuarios ficticios | `devops` (revisión de `seguridad`) | F1-00 | F1-01b, F1-02, F1-03 | La importación no da errores; el personal ficticio debe configurar OTP; el token trae `aud`, `acr` y `fhirUser` | Importación en el contenedor y token decodificado en local (sin registrarlo) | 1–2 |
 | F1-05 | Migraciones Flyway por servicio según el [modelo de datos](modelo-datos.md): script de bases y roles; `identity` completa; mensajería en `identity`, `scheduling` y `clinicalrecord`; proyección de acceso en `scheduling`, `clinicalrecord` y `audit`; `audit` completa con 24 particiones; semillas solo para local y test. **Punto de control: cambio de esquema** | `dba` | F1-02 | F1-03, F1-04, F1-07 | Pruebas de restricciones: superposición de roles, autootorgamiento, inmutabilidad de `audit_event` y `audit_outbox`, deduplicación por `event_id`, roles `_app` sin `DELETE`, ningún rol se conecta a otra base | `./gradlew integrationTest --tests '*Migration*IT'` | 2–3 |
