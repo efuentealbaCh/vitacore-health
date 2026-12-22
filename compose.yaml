@@ -31,7 +31,7 @@ x-build: &build
 
 services:
   postgres:
-    image: postgres:18
+    image: postgres:19
     ports: ["127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"]
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copia .env.example a .env}
@@ -57,7 +57,7 @@ services:
 
   # Une el realm base con el complemento local; Keycloak importa todos los JSON de la carpeta.
   keycloak-realm:
-    image: python:3.13-alpine
+    image: python:3.15-alpine
     command:
       - sh
       - -c
@@ -67,7 +67,7 @@ services:
       - kcimport:/import
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8.3
+    image: quay.io/keycloak/keycloak:26.8.4-1
     command: ["start-dev", "--import-realm"]
     ports: ["127.0.0.1:8180:8080"]
     environment:
