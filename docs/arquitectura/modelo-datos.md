@@ -531,6 +531,7 @@ CREATE TABLE identity.patient (
     run_bidx_key_version  smallint,
     other_doc_enc         bytea,                -- tipo, país emisor y número de otro documento
     other_doc_bidx        bytea,
+    other_doc_bidx_key_version smallint,
     names_enc             bytea       NOT NULL, -- nombres, primer y segundo apellido
     birth_date_enc        bytea       NOT NULL,
     gender_enc            bytea,                -- sexo registrado e identidad de género
@@ -542,7 +543,8 @@ CREATE TABLE identity.patient (
     updated_at            timestamptz NOT NULL DEFAULT now(),
     version               bigint      NOT NULL DEFAULT 0,
     CONSTRAINT patient_has_document CHECK (run_bidx IS NOT NULL OR other_doc_bidx IS NOT NULL),
-    CONSTRAINT patient_run_pair     CHECK ((run_enc IS NULL) = (run_bidx IS NULL))
+    CONSTRAINT patient_run_pair     CHECK ((run_enc IS NULL) = (run_bidx IS NULL)),
+    CONSTRAINT patient_other_doc_pair CHECK ((other_doc_bidx IS NULL) = (other_doc_bidx_key_version IS NULL))
 );
 CREATE UNIQUE INDEX patient_run_bidx_uq       ON identity.patient (run_bidx)       WHERE run_bidx IS NOT NULL;
 CREATE UNIQUE INDEX patient_other_doc_bidx_uq ON identity.patient (other_doc_bidx) WHERE other_doc_bidx IS NOT NULL;
@@ -590,6 +592,7 @@ CREATE TABLE identity.role_grant (
     CONSTRAINT role_grant_no_self  CHECK (granted_by IS DISTINCT FROM user_account_id
                                           AND revoked_by IS DISTINCT FROM user_account_id),
     CONSTRAINT role_grant_revoke   CHECK ((revoked_at IS NULL) = (revoked_by IS NULL)),
+    CONSTRAINT role_grant_revoke_reason CHECK ((revoked_at IS NULL) = (revoke_reason_enc IS NULL)),
     CONSTRAINT role_grant_no_overlap EXCLUDE USING gist (
         user_account_id WITH =,
         role WITH =,

@@ -2,7 +2,7 @@
 
 Detalle, criterios y dependencias de cada tarea en el [plan de la fase 1](../arquitectura/fase-1-plan.md). Aquí solo va el estado; actualízalo al terminar o empezar una tarea.
 
-Última actualización: 2026-12-21.
+Última actualización: 2026-12-22.
 
 | Tarea | Estado | Notas |
 | --- | --- | --- |
@@ -10,10 +10,10 @@ Detalle, criterios y dependencias de cada tarea en el [plan de la fase 1](../arq
 | F1-01b Spike de mensajería | Hecha | Resultados en [ADR-0010](../adr/0010-mensajeria-con-kafka-y-eventos.md) |
 | F1-02 Repositorios | Hecha | Quedan sin hacer: SBOM, catálogo de versiones (se usa el BOM), caché de configuración, Dockerfiles y CI. Falta declarar `org.apache.avro.SERIALIZABLE_PACKAGES` al arrancar los servicios que consuman eventos |
 | F1-03 `platform-test` | Pendiente | Necesita el realm de F1-04 para cerrarse |
-| F1-04 Realm de Keycloak | En curso | Escrito en `infra/keycloak/`, dividido en base y complemento local. Aplicado tras la revisión de seguridad (2026-12-22): MFA obligatorio del personal sin depender de `acr_values` y `minimum.acr.value=2` más PKCE en `account`/`account-console` (S-01, S-09); aprovisionador deshabilitado y sin secreto (S-02); base sin valores locales con `check-realm.py` (S-03); sin listener `jboss-logging`, sin scopes `profile`/`email` y límites de largo (S-04, S-06, S-10); nombres en Keycloak sin ir a los tokens (S-05). **Nada se probó en ejecución tras estos cambios** (Docker caído): faltan `acr_values=1` con cada usuario de personal, la consola de cuenta sin `profile`/`email`, `offline_access`, fuerza bruta, política de contraseñas, eventos y tokens de admin, administrativa y auditor (lista en la sesión de revisión). Quedan pendientes `datos-sensibles.md` (nombres en Keycloak), la retención de eventos (90 días provisional) y decidir dónde se versiona `gen.py` |
-| F1-05 Migraciones | En curso | `identity` y `audit` escritas, sin aprobar; ver los [acuerdos](../arquitectura/fase-1-plan.md#acuerdos-de-f1-05-aprobados-el-2026-12-21) |
+| F1-04 Realm de Keycloak | Hecha | En `infra/keycloak/`, base y complemento local, con los hallazgos de la revisión de seguridad aplicados. Probado el 2026-12-22 contra Keycloak 26.8.3 ([qué se comprobó](../../infra/keycloak/README.md#comprobado-en-ejecución)). Para F1-08: rechazar personal con `acr` < 2 y pedir `acr_values=2`. Sin probar: WebAuthn y la vista de la consola de cuenta. Pendiente: retención de eventos (`legal`) y dónde se versiona `gen.py` |
+| F1-05 Migraciones | En curso | `identity` y `audit` aprobadas el 2026-12-22 y subidas a la rama `feat/f1-05-migrations` de cada repo, sin PR fusionado; faltan `scheduling` y `clinicalrecord`. Ver los [acuerdos](../arquitectura/fase-1-plan.md#acuerdos-de-f1-05-aprobados-el-2026-12-21) |
 | F1-06 Compose | Pendiente | |
-| F1-07 `platform-crypto` | En curso | |
+| F1-07 `platform-crypto` | En curso | Implementado, con los hallazgos S-01 (guarda que falla cerrado) y S-02 (índice ciego con tabla y tipo de documento) aplicados; en PR de `vitacore-platform`. Quedan ocho hallazgos bajos (S-03 a S-10) y la elección del KMS. Variables: `VITACORE_KEYSET_<PROPOSITO>` (índice ciego con `_V<n>` y `_CURRENT_VERSION`) |
 | F1-08 Core y seguridad | Pendiente | |
 | F1-09 CI | Pendiente | |
 | F1-10 Mensajería | Pendiente | |

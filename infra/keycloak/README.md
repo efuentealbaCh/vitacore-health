@@ -80,6 +80,8 @@ Capas contra el personal con solo contraseña (S-01):
 - **Consola de cuenta**: `account` y `account-console` tienen `minimum.acr.value=2`, de modo que **todos** (también los pacientes, para cambiar credenciales) pasan por MFA y, si no tienen factor, lo configuran. Ambos exigen PKCE `S256`.
 - **Servicios**: los servicios dueños deben rechazar un token de personal con `acr` menor que `2` (defensa en profundidad; queda como requisito para F1-08).
 
+**Qué trae `acr` (comprobado en 26.8.3).** Si el cliente pide un nivel menor que el alcanzado (`acr_values=1`, `0` o un `claims` esencial), el token trae el nivel **pedido**, aunque el usuario haya hecho MFA. Nunca trae un nivel mayor que el alcanzado, así que un servicio que exija `2` falla cerrado. Para recuperarlo basta pedir `acr_values=2`: la sesión sube sin volver a preguntar. `vitacore-web` no debe enviar `acr_values=1` con el personal. El refresh refleja el nivel actual de la sesión.
+
 Dos restricciones de Keycloak que hay que respetar al editar el flujo:
 
 - Solo puede haber **una** condición *Level of Authentication* por nivel en un flujo. Con dos, el inicio de sesión con sesión activa (SSO) falla.
@@ -94,15 +96,15 @@ Decisión del 2026-12-22: los nombres de las personas se gestionan en Keycloak (
 - Para que esto sea aceptable, el entorno que lo despliegue debe cumplir:
   1. **Cifrado en reposo** del disco y de la base de datos de Keycloak (y de sus copias de seguridad). Keycloak guarda nombre y correo en claro en su base.
   2. **Admin API solo para `identity` y para el administrador**: sin roles `realm-management` repartidos a otros clientes ni usuarios; la consola de administración (realm `master`) fuera de internet. Los nombres solo salen por la Admin API y la cuenta del propio usuario.
-  3. **Retención de eventos**: ver más abajo; los eventos guardan correo en `LOGIN_ERROR`.
+  3. **Retención de eventos**: ver más abajo; los eventos de inicio de sesión y de credenciales guardan el correo.
   4. Los servicios no copian nombres ni correos a sus bases, logs, métricas, trazas ni eventos de Kafka (AGENTS.md); cuando una pantalla necesite mostrar un nombre, lo pide a Keycloak por la Admin API desde `identity`.
-- **Pendiente**: `docs/arquitectura/datos-sensibles.md` todavía no cubre los nombres de las personas en Keycloak. Hay que añadirlos (clasificación, cifrado, acceso, retención) antes de aprobar F1-04.
+- La clasificación, el acceso y la retención de estos datos están en [datos sensibles](../../docs/arquitectura/datos-sensibles.md#keycloak).
 
 ## Eventos
 
 - Sin *event listeners* (`eventsListeners: []`): se quitó `jboss-logging`, que escribe usuario y correo en el log del contenedor y choca con AGENTS.md.
 - Se almacenan solo eventos de seguridad (inicio y cierre de sesión, errores de inicio de sesión y de token, cambios de contraseña y de credenciales, bloqueos). Se excluyen `UPDATE_PROFILE` y `UPDATE_EMAIL`, cuyos detalles guardan el nombre o correo anterior y nuevo.
-- **Qué guardan igual**: `userId` (UUID), IP y, en algunos tipos (`LOGIN_ERROR`), el nombre de usuario, que es el correo. No hay forma de quitar los detalles de los eventos de usuario sin un listener propio; por eso se tratan como dato personal con el mismo nivel de protección que los nombres.
+- **Qué guardan igual**: `userId` (UUID), IP y, en `LOGIN`, `LOGIN_ERROR`, `UPDATE_CREDENTIAL` y `UPDATE_TOTP`, el nombre de usuario, que es el correo. No hay forma de quitar los detalles de los eventos de usuario sin un listener propio; por eso se tratan como dato personal con el mismo nivel de protección que los nombres.
 - **Retención provisional: 90 días** (`eventsExpiration: 7776000`). El plazo definitivo lo decide `legal`; **necesita aprobación**.
 - Los eventos de administración se guardan sin representación (`adminEventsDetailsEnabled: false`).
 
@@ -134,6 +136,9 @@ En la fase 1 está **deshabilitado (`enabled: false`), sin secreto, sin cuenta d
 ## Pendientes
 
 - `gen.py` (el generador de ambos JSON) vive fuera del repositorio. Hay que decidir si se versiona (p. ej. `infra/keycloak/tools/`) o si los JSON pasan a ser la fuente y se editan a mano.
-- Añadir los nombres de personas en Keycloak a `docs/arquitectura/datos-sensibles.md`.
 - Retención definitiva de eventos (`legal`).
-- Pruebas en ejecución de todo lo anterior: no se ejecutó nada contra un Keycloak real tras estos cambios.
+- Probar el registro y el uso de WebAuthn, y revisar en el navegador cómo se ve la consola de cuenta sin `profile` ni `email` (su API responde bien).
+
+## Comprobado en ejecución
+
+El 2026-12-22, contra Keycloak 26.8.3 en local: MFA del personal con y sin `acr_values`; claims de los cinco usuarios; paciente con nivel 1 y 2; consola de cuenta; PKCE obligatorio; rechazo de `offline_access`, password grant y aprovisionador; rotación de refresh; política de contraseñas; bloqueo tras 5 fallos; eventos guardados y variables de entorno del complemento. La prueba es un script temporal que no está en el repositorio; F1-03 debe cubrir estos casos como pruebas de integración.
