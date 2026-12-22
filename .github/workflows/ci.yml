@@ -1,0 +1,38 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Realm base sin valores locales
+        run: |
+          python3 -B infra/keycloak/check-realm.py
+          python3 -B infra/keycloak/merge-realm.py infra/keycloak/vitacore-realm.json \
+            infra/keycloak/local/vitacore-realm.local.json /tmp/realm.json
+      - name: Compose válido
+        run: docker compose --env-file .env.example --profile observability config --quiet
+      - name: Scripts
+        run: shellcheck infra/postgres/*.sh infra/kafka/*.sh
+
+  secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        run: >-
+          docker run --rm -v "$PWD:/repo"
+          zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git /repo --redact --no-banner
