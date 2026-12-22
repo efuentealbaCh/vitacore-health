@@ -1,13 +1,17 @@
 # Desarrollo y operación
 
-> **Parcialmente verificado.** Desde el 2026-12-21 existen `vitacore-platform` y los cinco servicios vacíos; `docker-compose.yml` aún no. Los comandos de abajo son los previstos en [ADR-0002](adr/0002-gradle-como-herramienta-de-build.md) y en el [plan de la fase 1](arquitectura/fase-1-plan.md), y no se pueden ejecutar todavía. La configuración de ejemplo irá en un `.env.example` en la raíz.
+> **Parcialmente verificado.** El entorno de Compose (`compose.yaml`) se probó el 2026-12-22 en Windows con Docker Desktop. Los servicios todavía son esqueletos: no se conectan a su base ni a Kafka, el gateway no tiene rutas y los runbooks siguen siendo previstos.
 
 ## Desarrollo local
 - Requisitos: JDK 21 y Docker con Docker Compose v2, con al menos 8 GB de RAM para Docker. Gradle no hace falta instalado: se usa `./gradlew`.
-- Arrancar todo el entorno: `docker compose up -d --wait`. Levanta `gateway`, `identity`, `scheduling`, `clinicalrecord`, `audit`, PostgreSQL (una base por servicio), Keycloak, Kafka, Schema Registry y `kafka-init`, que crea los topics y termina. Con trazas, métricas y tableros: `docker compose --profile observability up -d --wait` (añade el colector de OpenTelemetry, Tempo, Prometheus y Grafana).
-- Puertos en el equipo (solo `127.0.0.1`): gateway 8080 (única entrada a VitaCore), Keycloak 8180, PostgreSQL 5432, Kafka 9094, Schema Registry 8085, Prometheus 9090 y Grafana 3000. Los servicios no publican puertos: se llega a ellos por el gateway.
+- Preparar, una vez: clonar `vitacore-platform` y los cinco `vitacore-<servicio>` como carpetas hermanas de `vitacore-health`, y copiar `.env.example` a `.env`. La primera construcción descarga Gradle y sus dependencias dentro de Docker y tarda varios minutos.
+- Arrancar todo el entorno: `docker compose up -d --wait` (tras cambiar código, añadir `--build`). Levanta `gateway`, `identity`, `scheduling`, `clinicalrecord`, `audit`, PostgreSQL (una base por servicio), Keycloak, Kafka, Schema Registry y `kafka-init`, que crea los topics y termina. Con trazas, métricas y tableros: `docker compose --profile observability up -d --wait` (añade el colector de OpenTelemetry, Tempo, Prometheus y Grafana).
+- Puertos en el equipo (solo `127.0.0.1`): gateway 8080 (única entrada a VitaCore), Keycloak 8180, PostgreSQL 5432 (se cambia con `POSTGRES_HOST_PORT` en `.env` si está ocupado), Kafka 9094, Schema Registry 8085, Prometheus 9090 y Grafana 3000. Los servicios no publican puertos: se llega a ellos por el gateway.
 - Estado y logs: `docker compose ps` y `docker compose logs -f <servicio>`. Los logs son JSON con `service`, `request_id` y `trace_id`.
 - Detener sin borrar datos: `docker compose down`. Borrar también los volúmenes (bases y Kafka): `docker compose down -v`, solo si se quiere empezar de cero.
+- El script de roles y bases y la importación del realm solo actúan sobre volúmenes vacíos: tras cambiarlos, `docker compose down -v`.
+- Si Docker Hub responde 429, la imagen se puede bajar de `mirror.gcr.io` y reetiquetar.
+- Perfil `observability`: Prometheus muestra los cinco servicios caídos hasta que expongan `/actuator/prometheus` (F1-17).
 - Los secretos (contraseñas de cada base, clientes de Keycloak, juegos de claves de cada servicio) se leen de variables de entorno; nunca van al repositorio.
 
 ## Compilar y probar
@@ -21,7 +25,7 @@ Cada repositorio se compila por separado. Primero, una vez y tras cada cambio en
 | Todo (formato, análisis, pruebas, Javadoc y cobertura) | `./gradlew check` | Igual |
 
 ## Depurar un servicio fuera de Docker
-En el repositorio del servicio: `./gradlew bootRun --args='--spring.profiles.active=local'`. Puertos: gateway 8080, `identity` 8091, `scheduling` 8092, `clinicalrecord` 8093 y `audit` 8094; la salud (gestión) en 9090 a 9094 respectivamente. La conexión con la infraestructura de Compose se documentará cuando exista (F1-06). Ojo: 9090 y 9094 coinciden con los puertos previstos de Prometheus y Kafka; se ajusta en F1-06.
+En el repositorio del servicio: `./gradlew bootRun --args='--spring.profiles.active=local'`. Puertos: gateway 8080, `identity` 8091, `scheduling` 8092, `clinicalrecord` 8093 y `audit` 8094; la salud (gestión) en 9090 a 9094 respectivamente. Para usar la infraestructura de Compose, detén antes el contenedor del servicio (`docker compose stop identity`): PostgreSQL, Kafka (`localhost:9094`), Schema Registry (8085) y Keycloak (8180) quedan en `localhost`. La gestión del gateway (9090) y la de `audit` (9094) chocan con Prometheus y Kafka: cámbialas con `--management.server.port=<otro>`.
 
 ## Runbooks (previstos)
 - **Outbox de auditoría atrasado** (alerta `vitacore.audit.outbox.oldest.age` > 5 min): revisar si Kafka o el registro están caídos (`docker compose ps`, salud del servicio). El acceso sigue funcionando y los eventos se publican al volver; no se borra nada a mano.
