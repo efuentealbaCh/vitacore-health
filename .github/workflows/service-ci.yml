@@ -1,0 +1,146 @@
+# CI común de los cinco servicios. La llama cada repositorio de servicio (.github/workflows/ci.yml).
+# vitacore-platform es privado, así que hace falta un token de solo lectura (contents: read).
+name: service-ci
+
+on:
+  workflow_call:
+    inputs:
+      health-ref:
+        description: Commit de vitacore-health del que salen el Dockerfile y el Compose.
+        type: string
+        required: true
+      compose-smoke:
+        description: Levanta todo el entorno. Solo en un repositorio privado, porque construye código privado.
+        type: boolean
+        default: false
+    secrets:
+      read-token:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: service
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: efuentealbaCh/vitacore-platform
+          token: ${{ secrets.read-token }}
+          path: platform
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Publicar la plataforma
+        working-directory: platform
+        run: ./gradlew publishAll
+      - name: Comprobar el servicio
+        working-directory: service
+        run: ./gradlew check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: reports
+          path: service/build/reports
+          if-no-files-found: ignore
+
+  secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: gitleaks
+        run: >-
+          docker run --rm -v "$PWD:/repo"
+          zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git /repo --redact --no-banner
+
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SERVICE: ${{ github.event.repository.name }}
+      TRIVY: aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: ${{ github.event.repository.name }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: efuentealbaCh/vitacore-platform
+          token: ${{ secrets.read-token }}
+          path: vitacore-platform
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: efuentealbaCh/vitacore-health
+          ref: ${{ inputs.health-ref }}
+          path: vitacore-health
+          persist-credentials: false
+      - name: Construir la imagen
+        run: >-
+          docker buildx build --load -t "$SERVICE:ci"
+          -f vitacore-health/infra/docker/service.Dockerfile
+          --build-context platform=vitacore-platform "$SERVICE"
+      - name: Vulnerabilidades y SBOM
+        run: |
+          mkdir scan
+          docker save "$SERVICE:ci" -o scan/image.tar
+          docker run --rm -v "$PWD/scan:/scan" "$TRIVY" image --input /scan/image.tar --scanners vuln \
+            --format cyclonedx --output /scan/sbom.cdx.json
+          docker run --rm -v "$PWD/scan:/scan" "$TRIVY" image --input /scan/image.tar --scanners vuln \
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: sbom
+          path: scan/sbom.cdx.json
+          if-no-files-found: ignore
+
+  compose-smoke:
+    if: inputs.compose-smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Descargar los repositorios
+        env:
+          GH_TOKEN: ${{ secrets.read-token }}
+          HEALTH_REF: ${{ inputs.health-ref }}
+        run: |
+          gh auth setup-git
+          for repo in health platform gateway identity scheduling clinicalrecord audit; do
+            git clone --quiet "https://github.com/efuentealbaCh/vitacore-$repo.git"
+          done
+          git -C vitacore-health checkout --quiet "$HEALTH_REF"
+          # El repositorio que se está probando usa su commit, no main.
+          git -C "${GITHUB_REPOSITORY##*/}" fetch --quiet origin "$GITHUB_REF"
+          git -C "${GITHUB_REPOSITORY##*/}" checkout --quiet FETCH_HEAD
+      - name: Levantar el entorno
+        working-directory: vitacore-health
+        run: |
+          cp .env.example .env
+          docker compose -p vc-ci up -d --wait --wait-timeout 600 --build
+      - name: Prueba de humo
+        working-directory: vitacore-health
+        run: python3 -B infra/scripts/smoke.py vc-ci
+      - name: Estado si falla
+        if: failure()
+        working-directory: vitacore-health
+        run: docker compose -p vc-ci ps -a
+      - name: Borrar el proyecto
+        if: always()
+        working-directory: vitacore-health
+        run: docker compose -p vc-ci down -v

@@ -1,0 +1,11 @@
+# Se usan las reglas por defecto. La única excepción son los juegos de claves de prueba de .env.example,
+# que son públicos a propósito: los servicios los rechazan fuera de los perfiles local y test.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Juegos de claves de prueba publicados"
+condition = "AND"
+paths = ['''^\.env\.example$''']
+regexTarget = "line"
+regexes = ['''VITACORE_KEYSET_[A-Z0-9_]+=''']

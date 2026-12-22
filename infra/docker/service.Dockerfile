@@ -22,7 +22,8 @@ java -Djarmode=tools -jar build/libs/*.jar extract --layers --destination /app/l
 SH
 
 FROM eclipse-temurin:21-jre-alpine
-RUN addgroup -S vitacore && adduser -S -G vitacore -u 10001 vitacore
+# La etiqueta base puede ir atrasada respecto de los parches de Alpine.
+RUN apk upgrade --no-cache && addgroup -S vitacore && adduser -S -G vitacore -u 10001 vitacore
 WORKDIR /app
 COPY --from=build /app/layers/dependencies/ ./
 COPY --from=build /app/layers/spring-boot-loader/ ./

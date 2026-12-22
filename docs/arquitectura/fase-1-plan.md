@@ -121,6 +121,7 @@ Cada servicio usa el paquete raíz `cl.vitacore.<servicio>` (`group = "cl.vitaco
 
 - Permisos mínimos (`permissions: contents: read`, más lo que pida CodeQL). Acciones fijadas por SHA. Sin secretos en la CI de la fase 1: todo usa valores ficticios.
 - Dependabot para `gradle`, `github-actions` y `docker`, con agrupación semanal.
+- **Como quedó con un repositorio por servicio (2026-12-22, F1-09):** la CI común es el workflow reutilizable `service-ci.yml` de `vitacore-health`, y `compose-smoke` corre en `vitacore-gateway` (privado) para no construir código privado en logs públicos. Los servicios necesitan el secreto `VITACORE_READ_TOKEN` (solo lectura) para descargar `vitacore-platform`, así que sí hay un secreto en la CI. `codeql` y `dependency-review` no están: en repositorios privados exigen GitHub Advanced Security. `contracts` se añade cuando existan contratos, y el humo aún no prueba `/fhir/r5/metadata` ni un otorgamiento de rol.
 - Pendiente: construir y probar solo los servicios afectados por un cambio ([pendientes](../pending.md)); en la fase 1 se construye todo. También la verificación de dependencias de Gradle (`verification-metadata.xml`).
 
 ## Observabilidad
