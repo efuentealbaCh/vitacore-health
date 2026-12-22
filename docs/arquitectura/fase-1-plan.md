@@ -60,7 +60,7 @@ Cada servicio usa el paquete raíz `cl.vitacore.<servicio>` (`group = "cl.vitaco
 | Versión | `quay.io/keycloak/keycloak:26.8.3` en todos los entornos |
 | Base de datos | Propia (`keycloak`), separada de las de los servicios. En local está en el mismo servidor PostgreSQL |
 | Inicio de sesión | Por correo electrónico. Sin autorregistro. Verificación de correo. Protección contra fuerza bruta. Política de contraseñas: largo mínimo de 12, sin repetir las últimas 5, distinta del usuario |
-| Realm roles | `patient`, `physician`, `administrative` y `administrator` (solo el perfil base). Rol compuesto `staff` = `physician` + `administrative` + `administrator`, usado en la condición de MFA |
+| Realm roles | `patient`, `physician`, `administrative` y `administrator` (solo el perfil base). Rol `staff` (marca de personal, usada en la condición de MFA): es **hijo** de los tres perfiles de personal, es decir, `physician`, `administrative` y `administrator` son compuestos que lo incluyen. No es compuesto de ellos (así ningún médico tendría `staff` y quien lo recibiera obtendría los tres perfiles); no se asigna directamente |
 | Grupos | `/patients`, `/staff/physicians`, `/staff/administrative` y `/staff/administrators`, cada uno con su realm role, para administrar más fácil |
 | Clientes | `vitacore-api`: solo audiencia, sin flujos (la validan el gateway y todos los servicios). `vitacore-web`: público, Authorization Code + PKCE S256 obligatorio, redirect URIs exactas, sin implicit ni direct grants. `vitacore-api-tests`: **solo en `realm-test.json`**, con direct access grants para las pruebas. `vitacore-provisioner`: confidencial, con cuenta de servicio y permisos mínimos de `realm-management`, lo usa `identity` (fase 2). Clientes por servicio para *client credentials*: no hay en la fase 1 ([ADR-0013](../adr/0013-gateway-y-seguridad-entre-servicios.md)) |
 | Client scopes | `vitacore-audience` (mapper de audiencia `vitacore-api`), `fhirUser` (atributo `fhir_user` → claim `fhirUser`), scopes SMART v2 como opcionales ([FHIR](fhir.md#smart-on-fhir-y-scopes)) y `acr` |
@@ -260,6 +260,12 @@ El orden es obligatorio donde se indica una dependencia. «∥» indica que las 
 | F1-22 | Pasar este desglose a `docs/tareas/fase-1.md` y mantener su estado | `scrum` | F1-00 | Todo | El archivo de tareas refleja este plan | — | 0,5 |
 
 Roles que no participan en la fase 1: `frontend`, `mobile`, `integraciones` (no hay terceros; Kafka es infraestructura interna), `datos-ia`, `ux`, `redactor-ux` y los de negocio.
+
+### Acuerdos de F1-05 (aprobados el 2026-12-21)
+
+- El script de bases y roles vive en `infra/` de `vitacore-health`, a cargo del chat de coordinación.
+- `audit_outbox` y `audit_event` se crean con 24 particiones mensuales desde 2026-12.
+- Las tablas de mensajería (común A) las escribe `identity` y las de proyección de acceso (común B), `audit`; los demás servicios que las llevan las copian después de que el usuario las apruebe.
 
 ### Puntos de control humano
 

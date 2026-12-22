@@ -1,0 +1,152 @@
+{
+  "sslRequired": "external",
+  "clients": [
+    {
+      "clientId": "vitacore-web",
+      "redirectUris": [
+        "${VITACORE_WEB_REDIRECT_URI:http://localhost:5173/callback}"
+      ],
+      "webOrigins": [
+        "${VITACORE_WEB_ORIGIN:http://localhost:5173}"
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "${VITACORE_WEB_ORIGIN:http://localhost:5173}/"
+      }
+    }
+  ],
+  "users": [
+    {
+      "id": "0190a5b2-7c1e-7000-8000-000000000101",
+      "username": "admin@vitacore.example",
+      "email": "admin@vitacore.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Ana",
+      "lastName": "Administradora",
+      "groups": [
+        "/staff/administrators"
+      ],
+      "realmRoles": [
+        "default-roles-vitacore"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "temporary": false,
+          "value": "${VITACORE_SEED_PASSWORD:Local-only-not-for-production-1}"
+        }
+      ],
+      "requiredActions": [
+        "CONFIGURE_TOTP"
+      ]
+    },
+    {
+      "id": "0190a5b2-7c1e-7000-8000-000000000102",
+      "username": "medico@vitacore.example",
+      "email": "medico@vitacore.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Mateo",
+      "lastName": "Medico",
+      "groups": [
+        "/staff/physicians"
+      ],
+      "realmRoles": [
+        "default-roles-vitacore"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "temporary": false,
+          "value": "${VITACORE_SEED_PASSWORD:Local-only-not-for-production-1}"
+        }
+      ],
+      "requiredActions": [
+        "CONFIGURE_TOTP"
+      ],
+      "attributes": {
+        "fhir_user": [
+          "Practitioner/0190a5b2-7c1e-7000-8000-000000000301"
+        ]
+      }
+    },
+    {
+      "id": "0190a5b2-7c1e-7000-8000-000000000103",
+      "username": "administrativa@vitacore.example",
+      "email": "administrativa@vitacore.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Amanda",
+      "lastName": "Administrativa",
+      "groups": [
+        "/staff/administrative"
+      ],
+      "realmRoles": [
+        "default-roles-vitacore"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "temporary": false,
+          "value": "${VITACORE_SEED_PASSWORD:Local-only-not-for-production-1}"
+        }
+      ],
+      "requiredActions": [
+        "CONFIGURE_TOTP"
+      ]
+    },
+    {
+      "id": "0190a5b2-7c1e-7000-8000-000000000104",
+      "username": "auditor@vitacore.example",
+      "email": "auditor@vitacore.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Aurelio",
+      "lastName": "Auditor",
+      "groups": [
+        "/staff/administrative"
+      ],
+      "realmRoles": [
+        "default-roles-vitacore"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "temporary": false,
+          "value": "${VITACORE_SEED_PASSWORD:Local-only-not-for-production-1}"
+        }
+      ],
+      "requiredActions": [
+        "CONFIGURE_TOTP"
+      ]
+    },
+    {
+      "id": "0190a5b2-7c1e-7000-8000-000000000105",
+      "username": "paciente@vitacore.example",
+      "email": "paciente@vitacore.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Paula",
+      "lastName": "Paciente",
+      "groups": [
+        "/patients"
+      ],
+      "realmRoles": [
+        "default-roles-vitacore"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "temporary": false,
+          "value": "${VITACORE_SEED_PASSWORD:Local-only-not-for-production-1}"
+        }
+      ],
+      "requiredActions": [],
+      "attributes": {
+        "fhir_user": [
+          "Patient/0190a5b2-7c1e-7000-8000-000000000201"
+        ]
+      }
+    }
+  ]
+}
