@@ -13,7 +13,7 @@ Detalle, criterios y dependencias de cada tarea en el [plan de la fase 1](../arq
 | F1-04 Realm de Keycloak | Hecha | En `infra/keycloak/`, base y complemento local, con los hallazgos de la revisión de seguridad aplicados. Probado el 2026-12-22 contra Keycloak 26.8.3 ([qué se comprobó](../../infra/keycloak/README.md#comprobado-en-ejecución)). Para F1-08: rechazar personal con `acr` < 2 y pedir `acr_values=2`. Sin probar: WebAuthn y la vista de la consola de cuenta. Pendiente: retención de eventos (`legal`) y dónde se versiona `gen.py` |
 | F1-05 Migraciones | En curso | `identity` y `audit` aprobadas el 2026-12-22 y subidas a la rama `feat/f1-05-migrations` de cada repo, sin PR fusionado; faltan `scheduling` y `clinicalrecord`. Ver los [acuerdos](../arquitectura/fase-1-plan.md#acuerdos-de-f1-05-aprobados-el-2026-12-21) |
 | F1-06 Compose | Pendiente | |
-| F1-07 `platform-crypto` | En curso | |
+| F1-07 `platform-crypto` | En curso | Implementado, con los hallazgos S-01 (guarda que falla cerrado) y S-02 (índice ciego con tabla y tipo de documento) aplicados; en PR de `vitacore-platform`. Quedan ocho hallazgos bajos (S-03 a S-10) y la elección del KMS. Variables: `VITACORE_KEYSET_<PROPOSITO>` (índice ciego con `_V<n>` y `_CURRENT_VERSION`) |
 | F1-08 Core y seguridad | Pendiente | |
 | F1-09 CI | Pendiente | |
 | F1-10 Mensajería | Pendiente | |

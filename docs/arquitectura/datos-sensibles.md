@@ -110,7 +110,7 @@ Kafka es un almacenamiento más de datos personales (seudónimos): los topics gu
 
 ## Índice ciego (búsqueda sobre campos cifrados)
 
-- `bidx = HMAC-SHA256(K_bidx[v], normaliza(valor))`, con los 32 bytes completos y una columna `*_bidx_key_version`.
+- `bidx = HMAC-SHA256(K_bidx[v], "<esquema>.<tabla>:<tipo>:" + normaliza(valor))`, con los 32 bytes completos y una columna `*_bidx_key_version`.
 - Normalización del RUN: quitar puntos, guion y espacios, pasar el dígito verificador a mayúscula y validar el módulo 11 antes de calcular. Un RUN inválido se rechaza en el borde con `PATIENT_RUN_INVALID`.
 - Usos: búsqueda exacta de paciente por RUN o documento y unicidad (`UNIQUE (run_bidx)`).
 - Límites: revela si dos filas tienen el mismo valor. Además, el RUN tiene poca entropía (unas pocas decenas de millones de valores), así que **quien obtenga `K_bidx` puede recuperar los RUN por fuerza bruta**: esa clave se protege igual que las de cifrado y vive en un juego de claves separado.
@@ -134,7 +134,7 @@ Kafka es un almacenamiento más de datos personales (seudónimos): los topics gu
 | Staging o demo | KMS gestionado, clave de staging | Envueltos por la KEK de staging | Solo ficticios |
 | Producción | KMS gestionado (HSM si el proveedor lo ofrece), clave de producción, rotación automática anual | Envueltos por la KEK de producción; se guardan como secreto | Reales |
 
-- Con el perfil `prod`, cada servicio se niega a arrancar si recibe un juego de claves en claro o una clave de prueba conocida (hay una lista de huellas de las claves de prueba).
+- Salvo con el perfil `local` o `test` (y nunca junto a `prod` o `production`), cada servicio se niega a arrancar si recibe un juego de claves en claro o una clave de prueba conocida (hay una lista de huellas de las claves de prueba).
 - Segregación: cada servicio tiene su propia identidad IAM y solo puede usar `Decrypt` sobre la KEK de sus juegos de claves; ningún servicio descifra los datos de otro. La administración de claves (crear, rotar, deshabilitar) la tiene un rol distinto del de DBA.
 - Las claves solo están en memoria. En producción se deshabilitan los volcados de heap y los endpoints de Actuator `heapdump`, `threaddump`, `env` y `configprops`, porque expondrían claves y datos descifrados.
 - Proveedor de KMS (AWS KMS, Google Cloud KMS, Azure Key Vault o HashiCorp Vault Transit): pendiente. Depende del hosting y de la región ([pendientes](../pending.md)). Tink trae integración nativa con AWS KMS y Google Cloud KMS; con los otros se necesita un adaptador.
