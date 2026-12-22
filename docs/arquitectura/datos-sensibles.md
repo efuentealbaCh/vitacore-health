@@ -79,7 +79,15 @@ Los mismos campos están en `messaging.audit_outbox` de cada servicio (dentro de
 
 ### Keycloak
 
-Keycloak guarda el usuario, el correo, el hash de la contraseña, las semillas OTP, las credenciales WebAuthn y los eventos de inicio de sesión, en su propia base de datos (separada de la de VitaCore). **El RUN no se guarda en Keycloak** (el nombre de usuario es el correo): sus eventos y logs incluyen el nombre de usuario. Si después se integra ClaveÚnica, que identifica por RUN, se rediseña.
+Keycloak guarda el usuario, el correo, el nombre y apellido de cada cuenta, el hash de la contraseña, las semillas OTP, las credenciales WebAuthn y los eventos de inicio de sesión, en su propia base de datos (separada de la de VitaCore). **El RUN no se guarda en Keycloak** (el nombre de usuario es el correo): sus eventos incluyen el nombre de usuario. Si después se integra ClaveÚnica, que identifica por RUN, se rediseña.
+
+| Dato en Keycloak | Clase | Tratamiento | Acceso | Retención |
+| --- | --- | --- | --- | --- |
+| Nombre y apellido | ID | Sin cifrado de campo: en claro en la base de Keycloak, así que el disco y los respaldos van cifrados. No van en los tokens | El propio usuario y el administrador; por la Admin API, solo `identity` (desde la fase 2) | Mientras exista la cuenta; la supresión queda para la fase de derechos de los titulares |
+| Correo (es el nombre de usuario) | CONTACT | Igual que el nombre. No va en los tokens | Igual | Igual |
+| Eventos (`userId`, IP, correo) | PERS | Sin `jboss-logging`: no salen al log del contenedor | Administrador de Keycloak | 90 días, provisional hasta que decida `legal` |
+
+Los nombres en Keycloak son los de la **cuenta**. Los datos del paciente en `identity` (tabla de arriba) siguen cifrados, porque hay pacientes sin cuenta.
 
 ## Eventos y Kafka
 
