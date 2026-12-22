@@ -33,12 +33,9 @@ Resuelto el 2026-12-20 y aprobado el 2026-12-21: versión de Spring Boot ([ADR-0
 - Confirmar que los datos de la demo desplegada serán siempre ficticios.
 - Procedimiento de restauración de una sola base con reconciliación de las proyecciones de los demás servicios ([modelo de datos](arquitectura/modelo-datos.md#respaldos-y-restauración-con-varias-bases)), a cargo de `dba` y `devops`.
 
-## Antes de las migraciones (F1-05)
-Vacíos del diseño detectados el 2026-12-21; las propuestas aún no están aprobadas.
-- El script de roles y bases de datos no tiene dueño. Propuesta: `infra/` de este repositorio, a cargo del chat de coordinación.
-- El ejemplo de particiones de `audit_outbox` empieza en 2027-01, así que lo anterior cae en la partición por defecto. Propuesta: 24 meses desde 2026-12 y definir quién crea las siguientes.
-- Las tablas de mensajería y de proyección de acceso deben ser iguales en varios servicios. Propuesta: `identity` las escribe primero y los demás las copian tras su aprobación.
-- Aparte, para F1-16: cómo consume cada servicio el contrato de `contracts/fhir/`, que vive en el repositorio del gateway.
+## Migraciones y contratos (F1-05, F1-16)
+- Quién crea las particiones de `messaging.audit_outbox` pasados los primeros 24 meses (`dba`); para `audit_event` lo hace un proceso programado.
+- F1-16: cómo consume cada servicio el contrato de `contracts/fhir/`, que vive en el repositorio del gateway.
 
 ## Técnica (usuario, `arquitecto`)
 - Proveedor de hosting, región y KMS (AWS KMS, Google Cloud KMS, Azure Key Vault o Vault). La región decide si hay transferencia internacional de datos.

@@ -1,6 +1,6 @@
 # VitaCore
 
-Backend de agenda médica y ficha clínica para clínicas y centros de salud, con recursos HL7 FHIR, acceso por rol y auditoría de datos sensibles. Son microservicios (`gateway`, `identity`, `scheduling`, `clinicalrecord` y `audit`) en un monorepo, comunicados por Kafka. Hoy el repositorio solo tiene documentación; el código llega en la fase 1 ([idea del proyecto](docs/vitacore-health.md)).
+Backend de agenda médica y ficha clínica para clínicas y centros de salud, con recursos HL7 FHIR, acceso por rol y auditoría de datos sensibles. Son microservicios (`gateway`, `identity`, `scheduling`, `clinicalrecord` y `audit`) comunicados por Kafka, cada uno en su propio repositorio. Hoy el repositorio solo tiene documentación; el código llega en la fase 1 ([idea del proyecto](docs/vitacore-health.md)).
 
 - Java 21, Spring Boot 4.2 y Gradle Wrapper (Kotlin DSL). **No es un monorepo**: cada servicio vive en su repositorio hermano `../vitacore-<servicio>` y lo compartido en `../vitacore-platform` ([ADR-0002](docs/adr/0002-gradle-como-herramienta-de-build.md)). Tras un cambio, ejecuta `./gradlew check` en el repositorio afectado; si cambia la plataforma, ejecuta antes `./gradlew publishAll` en ella y comprueba los servicios que la usan.
 - Cada servicio es dueño de su base: nunca leas ni escribas la base de otro servicio ni crees claves foráneas entre servicios. Los datos de otro servicio llegan por sus eventos (outbox) o por su API.

@@ -259,7 +259,7 @@ erDiagram
 ## Auditoría
 
 - `audit.audit_event` está particionada por mes en **`occurred_at`**, para que la restricción única `(event_id, occurred_at)` detecte un reenvío aunque llegue otro día ([ADR-0012](../adr/0012-auditoria-fail-closed-distribuida.md)). La ingesta usa `INSERT … ON CONFLICT DO NOTHING`.
-- Las particiones se crean por adelantado (la migración inicial crea 24 meses y un proceso programado mantiene el horizonte). Una partición por defecto recibe lo que no tenga partición; si recibe filas, se alerta y `dba` las mueve antes de crear la partición de ese rango.
+- Las particiones de `audit.audit_event` y `messaging.audit_outbox` se crean por adelantado (la migración inicial crea 24 meses desde 2026-12; los ejemplos de DDL muestran solo una, y un proceso programado mantiene el horizonte). Una partición por defecto recibe lo que no tenga partición; si recibe filas, se alerta y `dba` las mueve antes de crear la partición de ese rango.
 - `audit_app` solo tiene `INSERT` y `SELECT` en `audit_event` y `audit_checkpoint`. Además, los triggers rechazan `UPDATE`, `DELETE` y `TRUNCATE`. La barrera principal son los privilegios.
 - `row_hmac` = HMAC-SHA256 de la serialización canónica de la fila. `audit_checkpoint` guarda un resumen diario (por `recorded_at`) encadenado al del día anterior.
 - `audit.source_checkpoint` guarda los puntos de control que publica cada servicio y el resultado de la conciliación (`PENDING`, `MATCHED` o `MISMATCH`). Es la única tabla de `audit` que admite `UPDATE`.
