@@ -43,7 +43,7 @@ Spring Boot **4.2.1** sobre **Java 21** (LTS). Versiones recomendadas:
 | HAPI FHIR | 9.0.0 | Catálogo de versiones | Solo módulos sin JPA ([ADR-0004](0004-fhir-r5-con-hapi-fhir.md)) |
 | PostgreSQL (servidor) | 18 (18.7 o posterior) | Imagen de Compose y de Testcontainers | Soporte hasta 2030-11-14. La 19.0 salió el 2026-11-19: se reevalúa tras la 19.2 |
 | Driver PostgreSQL | 42.7.x | BOM de Boot | 42.7.14 en Boot 4.2.0 |
-| Keycloak (servidor) | 26.8.4 | Imagen `quay.io/keycloak/keycloak:26.8.4-1` | Mismo tag en Compose, Testcontainers y producción |
+| Keycloak (servidor) | 26.8.4 | Imagen `quay.io/keycloak/keycloak:26.8.4-2` | Mismo tag en Compose, Testcontainers y producción |
 | Testcontainers | 2.0.x | BOM de Boot | 2.0.5 en Boot 4.2.0. Los artefactos cambian de nombre (`testcontainers-postgresql`, `testcontainers-kafka`). Schema Registry con un contenedor genérico |
 | testcontainers-keycloak | 4.4.1 | Catálogo de versiones | Compilado contra Testcontainers 2.0.5 y Keycloak 26.8.2 |
 | JUnit Jupiter / Mockito | 6.1.x / 5.24.x | BOM de Boot | |
