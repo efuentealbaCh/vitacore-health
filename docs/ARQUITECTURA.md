@@ -15,7 +15,7 @@ VitaCore es un backend de **microservicios** en **Java 21 y Spring Boot 4.2**, c
 | `audit` | Igual | Registro consolidado de auditoría, integridad (HMAC y puntos de control) y conciliación con cada servicio |
 | Bases de datos | PostgreSQL 18 + Flyway | Una base por servicio, con su esquema de dominio, su mensajería (outbox e inbox) y sus proyecciones |
 | Mensajería | Apache Kafka 4.4 (KRaft) y Confluent Schema Registry 8.4 | Eventos de dominio y de auditoría con esquemas Avro compatibles hacia atrás y hacia adelante |
-| Identidad | Keycloak 26.8.3 | Usuarios, autenticación, MFA (OTP o WebAuthn) y perfil base como realm role |
+| Identidad | Keycloak 26.8.4 | Usuarios, autenticación, MFA (OTP o WebAuthn) y perfil base como realm role |
 | Claves | KMS gestionado (proveedor pendiente) | Clave maestra por servicio que envuelve sus juegos de claves de datos |
 | Observabilidad | Actuator, Micrometer, OpenTelemetry Collector, Tempo, Prometheus y Grafana | Salud, métricas, trazas distribuidas y logs estructurados sin datos personales |
 

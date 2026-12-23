@@ -1,6 +1,6 @@
 # Realm `vitacore` de Keycloak
 
-Realm como código para Keycloak `26.8.3`, según el [plan de la fase 1](../../docs/arquitectura/fase-1-plan.md#keycloak-realm-vitacore). Está dividido en dos partes para que lo que sirve en cualquier entorno no arrastre valores de desarrollo:
+Realm como código para Keycloak `26.8.4`, según el [plan de la fase 1](../../docs/arquitectura/fase-1-plan.md#keycloak-realm-vitacore). Está dividido en dos partes para que lo que sirve en cualquier entorno no arrastre valores de desarrollo:
 
 | Archivo | Qué es | Dónde se usa |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ MSYS_NO_PATHCONV=1 docker run --rm -p 127.0.0.1:8180:8080 \
   -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
   -e KC_HOSTNAME=http://localhost:8180 \
   -v "$(pwd -W)/infra/keycloak/build:/opt/keycloak/data/import:ro" \
-  quay.io/keycloak/keycloak:26.8.3 start-dev --import-realm
+  quay.io/keycloak/keycloak:26.8.4-1 start-dev --import-realm
 ```
 
 Se monta **solo `build/`**: Keycloak importa todos los `.json` de la carpeta, y con el base y el complemento a la vez importaría dos veces el mismo realm. `--import-realm` **no actualiza un realm que ya existe**: tras cambiar el JSON hay que recrear la base de Keycloak.
@@ -141,4 +141,4 @@ En la fase 1 está **deshabilitado (`enabled: false`), sin secreto, sin cuenta d
 
 ## Comprobado en ejecución
 
-El 2026-12-22, contra Keycloak 26.8.3 en local: MFA del personal con y sin `acr_values`; claims de los cinco usuarios; paciente con nivel 1 y 2; consola de cuenta; PKCE obligatorio; rechazo de `offline_access`, password grant y aprovisionador; rotación de refresh; política de contraseñas; bloqueo tras 5 fallos; eventos guardados y variables de entorno del complemento. La prueba es un script temporal que no está en el repositorio; F1-03 debe cubrir estos casos como pruebas de integración.
+El 2026-12-22, contra Keycloak 26.8.3 en local: MFA del personal con y sin `acr_values`; claims de los cinco usuarios; paciente con nivel 1 y 2; consola de cuenta; PKCE obligatorio; rechazo de `offline_access`, password grant y aprovisionador; rotación de refresh; política de contraseñas; bloqueo tras 5 fallos; eventos guardados y variables de entorno del complemento. El 2026-12-23 se repitieron las 61 comprobaciones contra 26.8.4, sin fallos. La prueba es un script temporal que no está en el repositorio; F1-03 debe cubrir estos casos como pruebas de integración.

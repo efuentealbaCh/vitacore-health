@@ -3,7 +3,7 @@
 # plugin de build de vitacore-platform, así que la construcción los publica antes (contexto «platform»).
 #   contexto principal: ../vitacore-<servicio>      contexto adicional: platform=../vitacore-platform
 
-FROM eclipse-temurin:25-jdk AS build
+FROM eclipse-temurin:21-jdk AS build
 COPY --from=platform . /src/platform
 COPY . /src/service
 # Los checkouts de Windows traen CRLF, que rompe el shebang de gradlew.
@@ -21,7 +21,7 @@ mkdir /app
 java -Djarmode=tools -jar build/libs/*.jar extract --layers --destination /app/layers --application-filename app.jar
 SH
 
-FROM eclipse-temurin:25-jre-alpine
+FROM eclipse-temurin:21-jre-alpine
 # La etiqueta base puede ir atrasada respecto de los parches de Alpine.
 RUN apk upgrade --no-cache && addgroup -S vitacore && adduser -S -G vitacore -u 10001 vitacore
 WORKDIR /app
