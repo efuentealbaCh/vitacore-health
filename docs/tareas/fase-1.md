@@ -2,7 +2,7 @@
 
 Detalle, criterios y dependencias de cada tarea en el [plan de la fase 1](../arquitectura/fase-1-plan.md). Aquí solo va el estado; actualízalo al terminar o empezar una tarea.
 
-Última actualización: 2026-12-22.
+Última actualización: 2026-12-23.
 
 | Tarea | Estado | Notas |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ Detalle, criterios y dependencias de cada tarea en el [plan de la fase 1](../arq
 | F1-03 `platform-test` | Pendiente | Necesita el realm de F1-04 para cerrarse |
 | F1-04 Realm de Keycloak | Hecha | En `infra/keycloak/`, base y complemento local, con los hallazgos de la revisión de seguridad aplicados. Probado el 2026-12-22 contra Keycloak 26.8.3 ([qué se comprobó](../../infra/keycloak/README.md#comprobado-en-ejecución)). Para F1-08: rechazar personal con `acr` < 2 y pedir `acr_values=2`. Sin probar: WebAuthn y la vista de la consola de cuenta. Pendiente: retención de eventos (`legal`) y dónde se versiona `gen.py` |
 | F1-05 Migraciones | En curso | `identity` y `audit` aprobadas el 2026-12-22 y fusionadas en `main` de cada repo; faltan `scheduling` y `clinicalrecord`. Ver los [acuerdos](../arquitectura/fase-1-plan.md#acuerdos-de-f1-05-aprobados-el-2026-12-21) |
-| F1-06 Compose | Hecha | `compose.yaml`, `infra/docker/service.Dockerfile`, roles y bases, topics y perfil `observability`. Probado el 2026-12-22 desde volúmenes vacíos, en local y en la CI de `gateway`. Los servicios aún no aplican migraciones ni se conectan a la infraestructura (F1-08 y F1-10). **`main` no construye las imágenes** desde que se fusionaron los PR #6 y #7 de Dependabot (imagen con JDK 25 y toolchain 21); falta fusionar la corrección |
+| F1-06 Compose | Hecha | `compose.yaml`, `infra/docker/service.Dockerfile`, roles y bases, topics y perfil `observability`. Probado el 2026-12-22 desde volúmenes vacíos, en local y en la CI de `gateway`. Los servicios aún no aplican migraciones ni se conectan a la infraestructura (F1-08 y F1-10). El 2026-12-23 se volvió a Java 21 y PostgreSQL 18, que dos PR de Dependabot habían subido, y se probó Keycloak 26.8.4 (61 de 61 comprobaciones del realm) |
 | F1-07 `platform-crypto` | En curso | Implementado, con los hallazgos S-01 (guarda que falla cerrado) y S-02 (índice ciego con tabla y tipo de documento) aplicados; fusionado en `vitacore-platform`. Quedan ocho hallazgos bajos (S-03 a S-10) y la elección del KMS. Variables: `VITACORE_KEYSET_<PROPOSITO>` (índice ciego con `_V<n>` y `_CURRENT_VERSION`) |
 | F1-08 Core y seguridad | Pendiente | |
 | F1-09 CI | En curso | Workflows fusionados y en verde en los siete repositorios, con el secreto `VITACORE_READ_TOKEN` cargado; el humo de Compose pasó en el PR de `gateway`. Falta lo que anota el plan (`contracts`, CodeQL, `dependency-review`, humo de FHIR y roles) y comprobar que bajar la cobertura rompe la CI. La CI de `vitacore-health` no construye imágenes, y el humo de `gateway` usa un commit fijo de este repositorio |
