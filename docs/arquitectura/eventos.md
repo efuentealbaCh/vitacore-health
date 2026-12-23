@@ -6,7 +6,7 @@
 
 - **Nombre del topic:** `vitacore.<servicio-dueño>.<entidad>.v<N>`. Su `.dlt` es `<topic>.dlt`.
 - **Nombre del evento:** en inglés, en pasado y con el término del [glosario](../../GLOSSARY.md) (`AppointmentBooked` = HoraReservada). Espacio de nombres Avro: `cl.vitacore.events.<servicio-dueño>`.
-- **Metadatos:** todo evento empieza con el campo `metadata` (tipo común `cl.vitacore.events.common.EventMetadata`): `eventId` (UUIDv7), `occurredAt` (UTC, microsegundos), `producer` (enum del servicio) y `correlationId` (el `X-Request-Id` de la petición que lo originó; vacío si lo originó un proceso programado).
+- **Metadatos:** todo evento empieza con el campo `metadata` (tipo común `cl.vitacore.events.common.EventMetadata`): `eventId` (UUIDv7), `occurredAt` (UTC, microsegundos), `producer` (enum del servicio) y `correlationId` (el `X-Request-Id` de la petición que lo originó; vacío si lo originó un proceso programado). Por eso es `string` y no `uuid`: es la única excepción aprobada de la lista blanca en los metadatos (2026-12-23).
 - **Cabeceras Kafka:** `traceparent` (W3C) y `vc_event_type` (nombre completo del registro). Nunca datos del negocio en las cabeceras.
 - **Tipos:** UUID como `string` con tipo lógico `uuid`; instantes como `long` con `timestamp-micros`; días como `int` con `date`; códigos como `enum` con un símbolo por defecto `UNKNOWN`, para que añadir un símbolo sea compatible.
 - **Estado completo en los topics compactados:** cada evento lleva el estado actual de la entidad y su `aggregateVersion`. Un consumidor aplica el evento solo si la versión es mayor que la que tiene.
@@ -144,7 +144,7 @@ En la versión 2, un campo nuevo solo se admite con valor por defecto (por ejemp
 
 ## Cómo se añade o cambia un evento
 
-1. Se escribe o modifica el `.avsc` en `contracts/avro/<servicio-dueño>/`, con `doc` en el registro y en cada campo; la versión anterior se copia a `contracts/avro/<servicio-dueño>/history/<Evento>.v<N>.avsc`.
+1. Se escribe o modifica el `.avsc` en `event-schemas/src/main/avro/<servicio-dueño>/` de `vitacore-platform`, con `doc` en el registro y en cada campo; cada versión, incluida la primera, se copia a `history/<Evento>.v<N>.avsc` en la misma carpeta.
 2. `./gradlew :libs:event-schemas:test` comprueba la compatibilidad con todas las versiones anteriores y la lista blanca de campos.
 3. Se actualiza el documento AsyncAPI del productor y de cada consumidor, y este catálogo.
 4. Revisión de `seguridad` si cambia qué datos viajan.
