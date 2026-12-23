@@ -10,8 +10,19 @@ updates:
     schedule: { interval: weekly }
     groups:
       docker: { patterns: ["*"] }
+    # Las versiones mayores (p. ej. Java 21 → 25) son decisiones de diseño: ADR, no PR automático.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker-compose
     directory: /
     schedule: { interval: weekly }
     groups:
-      compose: { patterns: ["*"] }
+      # Keycloak va en su propio PR porque cada cambio exige volver a probar el realm.
+      compose: { patterns: ["*"], exclude-patterns: ["*keycloak*"] }
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # En Python el salto de 3.x cuenta como menor para Dependabot.
+      - dependency-name: "python"
+        update-types: ["version-update:semver-minor"]
