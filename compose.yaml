@@ -159,6 +159,9 @@ services:
     build: { <<: *build, context: ../vitacore-identity }
     environment:
       <<: *service-env
+      VITACORE_DB_HOST: postgres
+      IDENTITY_APP_DB_PASSWORD: ${IDENTITY_APP_DB_PASSWORD:?}
+      IDENTITY_MIGRATOR_DB_PASSWORD: ${IDENTITY_MIGRATOR_DB_PASSWORD:?}
       VITACORE_KEYSET_IDENTITY_PII: ${VITACORE_KEYSET_IDENTITY_PII:?}
       VITACORE_KEYSET_BLIND_INDEX_V1: ${VITACORE_KEYSET_BLIND_INDEX_V1:?}
       VITACORE_KEYSET_BLIND_INDEX_CURRENT_VERSION: "1"
@@ -169,6 +172,9 @@ services:
     build: { <<: *build, context: ../vitacore-scheduling }
     environment:
       <<: *service-env
+      VITACORE_DB_HOST: postgres
+      SCHEDULING_APP_DB_PASSWORD: ${SCHEDULING_APP_DB_PASSWORD:?}
+      SCHEDULING_MIGRATOR_DB_PASSWORD: ${SCHEDULING_MIGRATOR_DB_PASSWORD:?}
       VITACORE_KEYSET_APPOINTMENT_NOTE: ${VITACORE_KEYSET_APPOINTMENT_NOTE:?}
 
   clinicalrecord:
@@ -177,13 +183,20 @@ services:
     build: { <<: *build, context: ../vitacore-clinicalrecord }
     environment:
       <<: *service-env
+      VITACORE_DB_HOST: postgres
+      CLINICALRECORD_APP_DB_PASSWORD: ${CLINICALRECORD_APP_DB_PASSWORD:?}
+      CLINICALRECORD_MIGRATOR_DB_PASSWORD: ${CLINICALRECORD_MIGRATOR_DB_PASSWORD:?}
       VITACORE_KEYSET_CLINICAL: ${VITACORE_KEYSET_CLINICAL:?}
 
   audit:
     <<: *service
     image: vitacore/audit:local
     build: { <<: *build, context: ../vitacore-audit }
-    environment: *service-env
+    environment:
+      <<: *service-env
+      VITACORE_DB_HOST: postgres
+      AUDIT_APP_DB_PASSWORD: ${AUDIT_APP_DB_PASSWORD:?}
+      AUDIT_MIGRATOR_DB_PASSWORD: ${AUDIT_MIGRATOR_DB_PASSWORD:?}
 
   otel-collector:
     profiles: [observability]
