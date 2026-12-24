@@ -163,6 +163,8 @@ Convenciones para todas las fases:
 - Los errores son `application/problem+json` (RFC 9457) con `code` estable y `requestId`. Nunca repiten los valores enviados. Los errores de validación indican la ruta del campo, no su valor.
 - Concurrencia optimista: `ETag` e `If-Match` con la `version` del agregado (412 `PRECONDITION_FAILED` si no coincide).
 - Errores comunes a todas las rutas autenticadas: 401 `AUTH_REQUIRED` o `AUTH_INVALID_TOKEN` (en el gateway o en el servicio), 401 `AUTH_STEP_UP_REQUIRED`, 403 `ACCESS_DENIED`, 503 `AUDIT_UNAVAILABLE` y, en los servicios que usan la proyección de acceso, 503 `AUTHZ_DATA_STALE` con `Retry-After`.
+- El `status` del cuerpo del error es siempre el HTTP real. Códigos genéricos de la plataforma: `VALIDATION_FAILED` (400), `NOT_FOUND`, `METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `CONFLICT`, `PRECONDITION_FAILED`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `TOO_MANY_REQUESTS`, `REQUEST_REJECTED` (resto de 4xx), `INTERNAL_ERROR` y `DEPENDENCY_UNAVAILABLE` (503). Cada servicio añade los suyos implementando `ApiErrorCode`.
+- Además de firma, `iss`, `aud` y `exp`, se exige `typ` `Bearer` y un `azp` incluido en `vitacore.security.allowed-clients` (por defecto `vitacore-web`).
 - OpenAPI con springdoc en `/v3/api-docs` de cada servicio, solo en `local` y `test`; el gateway lo agrega en `local` ([documentación de código](documentacion-codigo.md)).
 
 | Método y ruta | Servicio | Quién | Respuesta correcta | Errores propios |

@@ -23,6 +23,9 @@ x-service-env: &service-env
   SPRING_PROFILES_ACTIVE: local
   SERVER_PORT: "8080"
   MANAGEMENT_SERVER_PORT: "8081"
+  # El iss es el que ve el navegador; las claves se descargan por la red interna.
+  VITACORE_SECURITY_ISSUER: http://localhost:8180/realms/vitacore
+  VITACORE_SECURITY_JWK_SET_URI: http://keycloak:8080/realms/vitacore/protocol/openid-connect/certs
 
 x-build: &build
   dockerfile: ../vitacore-health/infra/docker/service.Dockerfile
