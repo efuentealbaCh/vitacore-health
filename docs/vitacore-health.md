@@ -4,6 +4,8 @@ Repo sugerido: `vitacore-health`
 Prioridad: proyecto 1 (se desarrolla primero)
 Duración estimada: 3 a 4 semanas, con agentes de IA, ~3 h diarias
 
+> Idea original del proyecto, actualizada el 2026-12-30 en la arquitectura para reflejar las decisiones vigentes. El detalle está en [la arquitectura](ARQUITECTURA.md) y los [ADR](adr/); el estado real, en [el README](../README.md).
+
 ## 1. Descripción
 
 Plataforma backend para clínicas y centros de salud que permite agendar horas médicas y gestionar la ficha clínica electrónica de los pacientes. Expone los recursos clínicos con el estándar HL7 FHIR, controla el acceso por rol y deja auditoría de cada lectura y cambio de datos sensibles.
@@ -30,12 +32,13 @@ Demuestra: seguridad real (Spring Security, OAuth2), manejo de datos sensibles, 
 
 ## 3. Arquitectura
 
-- Monolito modular con límites claros por contexto (agenda, ficha clínica, identidad, auditoría). Se puede separar en servicios después si aporta valor.
-- Java 21, Spring Boot 3, Spring Web, Spring Data JPA, Spring Security, Spring Batch.
-- HAPI FHIR para modelos y validación de recursos.
+- Microservicios (`gateway`, `identity`, `scheduling`, `clinicalrecord` y `audit`), un repositorio por servicio y una base por servicio ([ADR-0009](adr/0009-microservicios-y-fronteras.md)). La idea inicial de un monolito modular quedó descartada.
+- Java 21 y Spring Boot 4.2 ([ADR-0003](adr/0003-spring-boot-4-2-y-versiones-de-plataforma.md)), con Gradle ([ADR-0002](adr/0002-gradle-como-herramienta-de-build.md)) y Spring Security.
+- Kafka con Avro y outbox transaccional entre servicios ([ADR-0010](adr/0010-mensajeria-con-kafka-y-eventos.md)).
+- HAPI FHIR para modelos y validación de recursos FHIR R5 ([ADR-0004](adr/0004-fhir-r5-con-hapi-fhir.md)).
 - PostgreSQL con migraciones Flyway.
 - Keycloak para identidad.
-- Redis opcional para caché de disponibilidad.
+- Redis opcional para caché de disponibilidad, solo si se mide que hace falta.
 - Docker Compose para levantar todo el entorno local.
 
 ## 4. Calidad y operación
@@ -48,7 +51,7 @@ Demuestra: seguridad real (Spring Security, OAuth2), manejo de datos sensibles, 
 
 ## 5. Fases
 
-1. **Base (semana 1):** repo, Docker Compose, CI, Keycloak, esquema de base de datos, esqueleto modular.
+1. **Base (semana 1):** repositorios, Docker Compose, CI, Keycloak, bases de datos y esqueletos de los servicios.
 2. **Agenda (semana 2):** profesionales, disponibilidad, reservas y reglas de choque.
 3. **Ficha clínica y FHIR (semana 3):** atenciones, recursos FHIR, permisos finos, auditoría y cifrado.
 4. **Cierre (semana 4):** recordatorios, observabilidad, documentación, README con diagramas y demo desplegada.

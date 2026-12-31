@@ -1,6 +1,6 @@
 # Diagramas UML y C4
 
-> Estado: **borrador técnico**, aprobado el 2026-12-21. Los diagramas están en Mermaid y se ven directamente en GitHub. Los nombres de clase son propuestas en inglés y siguen el [glosario](../../GLOSSARY.md). Los servicios están en el [catálogo de servicios](servicios.md), los eventos en el [catálogo de eventos](eventos.md) y el esquema físico en el [modelo de datos](modelo-datos.md).
+> Estado: **diseño objetivo**, aprobado el 2026-12-21. **La mayor parte aún no está implementada**: agenda, ficha clínica, auditoría consolidada, roles y rutas son diseño. Lo que existe hoy está en los diagramas del [README principal](../../README.md#diagramas-uml-del-sistema) y de cada repositorio. Los diagramas están en Mermaid. Los nombres de las clases no implementadas son propuestas en inglés y siguen el [glosario](../../GLOSSARY.md). Ver también el [catálogo de servicios](servicios.md), el [de eventos](eventos.md) y el [modelo de datos](modelo-datos.md).
 
 ## Contexto (C4 nivel 1)
 
@@ -84,7 +84,7 @@ Cada servicio solo se conecta a su base. Las flechas de Kafka indican que el ser
 flowchart TB
     subgraph local["Local: docker compose up (solo datos ficticios)"]
         direction LR
-        l_gw["gateway<br/>único puerto publicado: 8080"]
+        l_gw["gateway<br/>única entrada a VitaCore: 8080"]
         l_svcs["identity, scheduling,<br/>clinicalrecord, audit<br/>(un contenedor cada uno)"]
         l_pg[("postgres 18<br/>bases identity, scheduling,<br/>clinicalrecord, audit y keycloak")]
         l_kc["keycloak<br/>start-dev + import del realm"]
@@ -253,6 +253,8 @@ classDiagram
 
 ### Contexto del actor, decisión de acceso y cifrado (`platform-security` y `platform-crypto`)
 
+Las clases sin estereotipo «pendiente» existen en el código con estas firmas.
+
 ```mermaid
 classDiagram
     direction LR
@@ -260,55 +262,45 @@ classDiagram
         <<record>>
         +UUID userId
         +BaseProfile baseProfile
-        +List~ActiveGrant~ grants
-        +Optional~UUID~ patientId
-        +Optional~UUID~ practitionerId
-        +int acr
-        +String clientId
-        +Set~String~ tokenScopes
-        +UUID requestId
-        +hasStaffRole() boolean
+        +boolean mfa
+        +List~Grant~ grants
     }
-    class ActiveGrant {
+    class Grant {
         <<record>>
         +UUID grantId
         +Role role
-        +ScopeType scopeType
+        +String scopeType
         +UUID siteId
+        +Instant validUntil
     }
-    class ActorContextLoader {
-        <<component>>
-        +load(Jwt token) ActorContext
+    class ActorAuthenticationConverter {
+        +convert(Jwt token) AbstractAuthenticationToken
     }
     class AccessProjection {
-        <<projection>>
-        +findAccount(UUID userId) Optional~AccountRow~
-        +activeGrants(UUID userId, Instant at) List~ActiveGrant~
+        <<pendiente F1-14>>
+        +activeGrants(UUID userId, Instant at) List~Grant~
     }
     class ProjectionFreshness {
-        <<component>>
-        +lastHeartbeatAt() Instant
+        <<pendiente F1-14>>
         +isStale(Instant now) boolean
     }
     class AccessPolicy {
         <<interface>>
-        +decide(ActorContext actor, Action action, ResourceRef ref) AccessDecision
+        +decide(ActorContext actor, Action action, ResourceRef resource) Decision
     }
     class ResourceRef {
         <<record>>
-        +String resourceType
-        +UUID resourceId
-        +UUID patientId
+        +ResourceType type
+        +UUID ownerUserId
         +UUID siteId
-        +UUID practitionerId
-        +UUID authorId
     }
-    class AccessDecision {
+    class Decision {
         <<record>>
         +boolean permitted
-        +String reasonCode
-        +PurposeOfUse purposeOfUse
-        +UUID matchedGrantId
+        +Reason reason
+    }
+    class PermissionMatrix {
+        +scope(Role role, ResourceType resource, Action action)$ Optional~Scope~
     }
     class FieldCipher {
         <<interface>>
@@ -317,63 +309,51 @@ classDiagram
     }
     class BlindIndexer {
         <<interface>>
-        +index(String normalizedValue) BlindIndex
+        +index(BlindIndexContext context, String normalizedValue) BlindIndex
+        +candidates(BlindIndexContext context, String normalizedValue) List~BlindIndex~
     }
-    ActorContext "1" --> "*" ActiveGrant
-    ActorContextLoader ..> AccessProjection
-    ActorContextLoader ..> ProjectionFreshness
-    ActorContextLoader ..> ActorContext
+    ActorContext "1" --> "*" Grant
+    ActorAuthenticationConverter ..> ActorContext : crea sin otorgamientos
+    ActorAuthenticationConverter ..> AccessProjection : pendiente
+    ActorAuthenticationConverter ..> ProjectionFreshness : pendiente
     AccessPolicy ..> ActorContext
     AccessPolicy ..> ResourceRef
-    AccessPolicy ..> AccessDecision
+    AccessPolicy ..> Decision
+    AccessPolicy ..> PermissionMatrix
 ```
 
-En `identity`, `ActorContextLoader` lee sus propias tablas en vez de la proyección. Cada servicio implementa su `AccessPolicy` con su matriz ([permisos](permisos.md)).
+Ningún servicio implementa todavía `AccessPolicy`, y la matriz solo cubre `identity` y `audit` ([permisos](permisos.md)).
 
 ### Mensajería y auditoría local (`platform-messaging` y `platform-audit`)
+
+`platform-messaging` está implementado. `platform-audit` está vacío: sus clases son diseño (F1-12).
 
 ```mermaid
 classDiagram
     direction LR
     class OutboxWriter {
-        <<component>>
         +append(String topic, String key, SpecificRecord event) void
     }
     class OutboxRelay {
-        <<scheduled>>
         +publishPending() int
+        +purge() void
     }
-    class InboxGuard {
-        <<component>>
-        +firstTime(String consumer, UUID eventId) boolean
+    class Inbox {
+        +processOnce(String consumer, UUID eventId, Runnable effect) boolean
     }
-    class ProjectionUpdater {
-        <<component>>
-        +applyIfNewer(String table, UUID id, long version, Map values) boolean
+    class ProjectionWriter {
+        +upsert(String table, Map key, Map values, long version) boolean
     }
     class AuditRecorder {
-        <<interface>>
+        <<pendiente F1-12>>
         +record(AuditEntry entry) void
         +recordInNewTransaction(AuditEntry entry) void
     }
     class AuditEntry {
-        <<record>>
-        +AuditAction action
-        +AuditOutcome outcome
-        +String reasonCode
-        +PurposeOfUse purposeOfUse
-        +UUID actorUserId
-        +List~Role~ actorRoles
-        +String resourceType
-        +UUID resourceId
-        +UUID patientId
-        +UUID siteId
-        +List~String~ queryParamNames
-        +UUID requestId
-        +Instant occurredAt
+        <<pendiente F1-12>>
     }
     class SourceCheckpointJob {
-        <<scheduled>>
+        <<pendiente F1-12>>
         +publishFor(LocalDate day) void
     }
     AuditRecorder ..> AuditEntry
@@ -382,7 +362,7 @@ classDiagram
     OutboxRelay ..> OutboxWriter : lee lo que escribe
 ```
 
-`OutboxRelay` corre en una sola réplica por servicio (*advisory lock*) y publica en orden de `id` ([ADR-0011](../adr/0011-consistencia-outbox-y-proyecciones.md)).
+`OutboxRelay` publica en orden de `id` y usa un *advisory lock* para que solo una réplica publique a la vez ([ADR-0011](../adr/0011-consistencia-outbox-y-proyecciones.md)). Hoy solo publica `outbox_event`, no `audit_outbox`.
 
 ### `scheduling`
 

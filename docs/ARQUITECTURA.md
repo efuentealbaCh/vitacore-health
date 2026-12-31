@@ -1,10 +1,12 @@
 # Arquitectura
 
-> Estado: **arquitectura aprobada** por el usuario el 2026-12-21; lo marcado como propuesta sigue por confirmar. Nada está implementado. Resume las decisiones; el detalle está en [arquitectura/](arquitectura/) y las razones en los [ADR](adr/). Lo no decidido está en [observaciones pendientes](pending.md).
+> Estado: **arquitectura aprobada** por el usuario el 2026-12-21; lo marcado como propuesta sigue por confirmar. **Implementado en parte** (2026-12-30): entorno local, validación del token, migraciones y librerías de cifrado y mensajería; la lógica de negocio, las rutas del gateway, la auditoría distribuida y FHIR están pendientes ([estado](tareas/fase-1.md)). Este documento describe el diseño completo. Resume las decisiones; el detalle está en [arquitectura/](arquitectura/) y las razones en los [ADR](adr/). Lo no decidido está en [observaciones pendientes](pending.md).
 
 VitaCore es un backend de **microservicios** en **Java 21 y Spring Boot 4.2**, con **un repositorio por servicio** y build con **Gradle**. Hacia afuera hay una sola entrada, un **gateway** (Spring Cloud Gateway), que expone la API REST propia (`/api/v1`) y la API **HL7 FHIR R5** (`/fhir/r5`). Detrás hay cuatro servicios de negocio: `identity`, `scheduling`, `clinicalrecord` y `audit`. **Cada servicio tiene su propia base PostgreSQL 18**, versionada con Flyway, y ningún servicio lee la base de otro. Los servicios se comunican por eventos en **Kafka** (Avro con Schema Registry), publicados con un **outbox transaccional**, y mantienen proyecciones locales de los datos que necesitan de otros. **Keycloak 26.8** autentica (OAuth2/OIDC, MFA para el personal); el gateway y cada servicio validan el JWT, y cada servicio decide el permiso fino sobre sus recursos. Los datos sensibles se cifran por campo con claves propias de cada servicio, envueltas por un KMS. Cada acceso a datos de pacientes queda auditado de forma **fail-closed**: primero en un outbox local, en la misma transacción, y luego consolidado en `audit`. En local, todo levanta con `docker compose up`.
 
 ## Componentes
+
+El [diagrama de integración](../README.md#integración-de-sistemas) muestra qué conexiones están en uso y cuáles pendientes.
 
 | Componente | Tecnología | Responsabilidad |
 | --- | --- | --- |

@@ -59,7 +59,6 @@ Resuelto el 2026-12-20 y aprobado el 2026-12-21: versión de Spring Boot ([ADR-0
 
 ## Harness y documentación
 - Las pruebas aún no existen: completar el [mapa de cobertura](../.agents/skills/verify-vitacore-health/coverage.md) en la fase 1.
-- ¿Se enlaza la [guía de desarrollo](development-guide.md) desde el README? El README está vacío; lo completa `documentador` en la tarea F1-20.
 - [Producto](product.md) aún lista solo cinco recursos FHIR y los cuatro roles iniciales: actualizarlo con los perfiles y roles adicionales cuando se den los ✅ (`pm`).
 - [Operación](operations.md) describe el Compose y los comandos previstos: confirmarlos contra los reales cuando existan (`devops` o `documentador`).
-- La [idea del proyecto](vitacore-health.md) dice «Spring Boot 3», «recordatorios de citas» y no menciona microservicios: se conserva como fuente original. Las decisiones vigentes están en los ADR y en el glosario.
+- La [idea del proyecto](vitacore-health.md) dice «recordatorios de citas»: el término vigente es «hora» (ver el glosario).
